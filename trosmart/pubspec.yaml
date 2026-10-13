@@ -44,8 +44,6 @@ dependencies:
   cupertino_icons: ^1.0.8
   file_picker: ^11.0.2
   image_picker: ^1.2.2
-  supabase_flutter: ^2.6.0
-  flutter_dotenv: ^5.1.0
   url_launcher: ^6.3.2
   dio: ^5.9.2
   shared_preferences: ^2.5.5
@@ -82,7 +80,6 @@ flutter:
   assets:
     - assets/images/co_so/
     - assets/images/phong/
-    - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

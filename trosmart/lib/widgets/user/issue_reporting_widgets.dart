@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../shared/app_colors.dart';
 import '../../models/su_co.dart';
 import '../../services/su_co_service.dart';
@@ -126,35 +125,43 @@ class _NewRequestFormState extends State<NewRequestForm> {
 
     try {
       final file = File(pickedFile.path);
-      final fileName = 'su_co_${DateTime.now().millisecondsSinceEpoch}.png';
+      final uri = Uri.parse('${ApiConstants.baseUrl}/SuCo/upload-image');
+      final request = http.MultipartRequest('POST', uri);
 
-      final supabase = Supabase.instance.client;
-      await supabase.storage
-          .from('SuCo')
-          .upload(fileName, file, fileOptions: const FileOptions(upsert: true));
+      final token = await AuthService().getToken();
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
 
-      final publicUrl = supabase.storage
-          .from('SuCo')
-          .getPublicUrl(fileName);
+      request.files.add(await http.MultipartFile.fromPath('file', file.path));
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
 
-      setState(() {
-        _uploadedImageUrl = publicUrl;
-      });
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final publicUrl = data['url'] as String;
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã tải hình ảnh lên thành công!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        setState(() {
+          _uploadedImageUrl = publicUrl;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Đã tải hình ảnh lên thành công!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        throw Exception('Lỗi tải ảnh lên máy chủ (${response.statusCode})');
       }
     } catch (e) {
-      debugPrint("Supabase Upload Error: $e");
+      debugPrint("Upload Error: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Lỗi tải ảnh lên Supabase: $e'),
+            content: Text('Lỗi tải ảnh lên: $e'),
             backgroundColor: Colors.red,
           ),
         );

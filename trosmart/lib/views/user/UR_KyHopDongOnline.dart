@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:http/http.dart' as http;
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../shared/app_theme.dart';
@@ -71,7 +70,7 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
     }
   }
 
-  //2. XỬ LÝ CHUYỂN ĐỔI BỨC VẼ THÀNH BYTES VÀ ĐẨY LÊN STORAGE SUPABASE
+  //2. XỬ LÝ CHUYỂN ĐỔI BỨC VẼ THÀNH BYTES VÀ ĐẨY LÊN BACKEND LOCAL STORAGE
   Future<String?> _uploadSignatureToSupabase() async {
     try {
       // Đợi một frame ngắn đảm bảo UI chữ ký đã được vẽ kết xuất hoàn chỉnh
@@ -89,28 +88,40 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
       if (byteData == null) return null;
       final Uint8List imageBytes = byteData.buffer.asUint8List();
 
-      final supabase = Supabase.instance.client;
       final String fileName =
           'sig_${widget.maKhach}_${DateTime.now().millisecondsSinceEpoch}.png';
 
-      // Đẩy mảng Byte lên bucket mang tên 'contracts' trên Supabase Storage
-      await supabase.storage
-          .from('contracts')
-          .uploadBinary(
-            fileName,
-            imageBytes,
-            fileOptions: const FileOptions(contentType: 'image/png'),
-          );
+      final uri = Uri.parse('${ApiConstants.baseUrl}/HopDong/upload-file');
+      final request = http.MultipartRequest('POST', uri);
 
-      // Trả link URL công khai về để lưu trữ dữ liệu
-      return supabase.storage.from('contracts').getPublicUrl(fileName);
+      final token = await AuthService().getToken();
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          imageBytes,
+          filename: fileName,
+        ),
+      );
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return data['url'] as String;
+      }
+      return null;
     } catch (e) {
-      debugPrint("Lỗi upload chữ ký lên Supabase: $e");
+      debugPrint("Lỗi upload chữ ký lên Backend: $e");
       return null;
     }
   }
 
-  // XỬ LÝ UPLOAD ẢNH CCCD LÊN STORAGE SUPABASE BUCKET 'CCCD'
+  // XỬ LÝ UPLOAD ẢNH CCCD LÊN BACKEND LOCAL STORAGE
   Future<void> _pickAndUploadCccd() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(
@@ -124,39 +135,45 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
 
     try {
       final file = File(pickedFile.path);
-      final fileName =
-          'cccd_${widget.maKhach}_${widget.maHopDong}_${DateTime.now().millisecondsSinceEpoch}.png';
+      final uri = Uri.parse('${ApiConstants.baseUrl}/HopDong/upload-file');
+      final request = http.MultipartRequest('POST', uri);
 
-      final supabase = Supabase.instance.client;
-      await supabase.storage
-          .from('CCCD')
-          .upload(
-            fileName,
-            file,
-            fileOptions: const FileOptions(contentType: 'image/png'),
+      final token = await AuthService().getToken();
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final publicUrl = data['url'] as String;
+
+        setState(() {
+          _cccdPublicUrl = publicUrl;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tải ảnh CCCD lên thành công!'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+            ),
           );
-
-      final publicUrl = supabase.storage.from('CCCD').getPublicUrl(fileName);
-
-      setState(() {
-        _cccdPublicUrl = publicUrl;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tải ảnh CCCD lên thành công!'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        }
+      } else {
+        throw Exception('Lỗi upload CCCD (${response.statusCode})');
       }
     } catch (e) {
-      debugPrint("Lỗi upload CCCD lên Supabase: $e");
+      debugPrint("Lỗi upload CCCD lên Backend: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Lỗi tải ảnh lên Supabase: $e'),
+            content: Text('Lỗi tải ảnh lên: $e'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),

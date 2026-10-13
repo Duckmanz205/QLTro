@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System;
+using System.IO;
+using Microsoft.AspNetCore.Http;
 
 namespace PhongTroAPI.Controllers
 {
@@ -118,6 +120,27 @@ namespace PhongTroAPI.Controllers
             await _notificationRepo.AddNotificationAsync(suCo.MaKhach, thongBao);
 
             return NoContent();
+        }
+
+        [HttpPost("upload-image")]
+        public async Task<IActionResult> UploadImage(IFormFile file)
+        {
+            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+
+            var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "su_co");
+            Directory.CreateDirectory(folder);
+
+            var extension = Path.GetExtension(file.FileName);
+            var fileName = $"su_co_{DateTime.Now.Ticks}_{Guid.NewGuid():N}{extension}";
+            var filePath = Path.Combine(folder, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            var imageUrl = $"{Request.Scheme}://{Request.Host}/uploads/su_co/{fileName}";
+            return Ok(new { url = imageUrl });
         }
 
         [HttpDelete("{id}")]

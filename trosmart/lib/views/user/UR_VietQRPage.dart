@@ -5,7 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import '../../shared/api_constants.dart';
+import '../../logic/auth/auth_service.dart';
 import '../../models/admin/invoice_model.dart';
 import '../../shared/app_theme.dart';
 import '../../logic/user/user_payment_controller.dart';
@@ -67,36 +70,44 @@ class _UrVietQRPageState extends State<UrVietQRPage> {
 
     try {
       final file = File(pickedFile.path);
-      final fileName = 'proof_${widget.invoice.maHoaDon}.png';
+      final uri = Uri.parse('${ApiConstants.baseUrl}/Invoice/${widget.invoice.maHoaDon}/proof');
+      final request = http.MultipartRequest('POST', uri);
 
-      final supabase = Supabase.instance.client;
-      await supabase.storage
-          .from('payment_proofs')
-          .upload(fileName, file, fileOptions: const FileOptions(upsert: true));
+      final token = await AuthService().getToken();
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
 
-      final publicUrl = supabase.storage
-          .from('payment_proofs')
-          .getPublicUrl(fileName);
+      request.files.add(await http.MultipartFile.fromPath('file', file.path));
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
 
-      setState(() {
-        _uploadedImagePath = publicUrl;
-      });
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final publicUrl = data['url'] as String;
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã tải lên minh chứng thanh toán thành công!'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        setState(() {
+          _uploadedImagePath = publicUrl;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Đã tải lên minh chứng thanh toán thành công!'),
+              backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else {
+        throw Exception('Lỗi tải ảnh lên máy chủ (${response.statusCode})');
       }
     } catch (e) {
-      debugPrint("Supabase Upload Error: $e");
+      debugPrint("Upload Error: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Lỗi tải ảnh lên Supabase: $e'),
+            content: Text('Lỗi tải ảnh lên: $e'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),

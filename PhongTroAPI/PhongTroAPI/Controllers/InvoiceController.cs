@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PhongTroAPI.DTOs;
 using PhongTroAPI.Services;
+using System.IO;
+using Microsoft.AspNetCore.Http;
 
 namespace PhongTroAPI.Controllers;
 
@@ -223,5 +225,26 @@ public class InvoiceController : ControllerBase
         {
             return StatusCode(500, new { message = "Lỗi khi xóa hóa đơn.", error = ex.Message });
         }
+    }
+
+    [HttpPost("{id}/proof")]
+    [AllowAnonymous]
+    public async Task<IActionResult> UploadPaymentProof(int id, IFormFile file)
+    {
+        if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "payment_proofs");
+        Directory.CreateDirectory(folder);
+
+        var fileName = $"proof_{id}.png";
+        var filePath = Path.Combine(folder, fileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        var proofUrl = $"{Request.Scheme}://{Request.Host}/uploads/payment_proofs/{fileName}";
+        return Ok(new { url = proofUrl });
     }
 }

@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PhongTroAPI.DTOs;
 using PhongTroAPI.Services;
+using Microsoft.AspNetCore.Http;
+using System.IO;
 using System;
 
 namespace PhongTroAPI.Controllers
@@ -295,6 +297,28 @@ namespace PhongTroAPI.Controllers
 
             // 3. Bắn trả về mảng byte dữ liệu thô kèm định dạng Content-Type chuẩn PDF
             return File(pdfBytes, "application/pdf", $"HopDong_{id}.pdf");
+        }
+
+        [HttpPost("upload-file")]
+        [AllowAnonymous]
+        public async Task<IActionResult> UploadContractFile(IFormFile file)
+        {
+            if (file == null || file.Length == 0) return BadRequest("File không hợp lệ");
+
+            var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "contracts");
+            Directory.CreateDirectory(folder);
+
+            var extension = Path.GetExtension(file.FileName);
+            var fileName = $"contract_{DateTime.Now.Ticks}_{Guid.NewGuid():N}{extension}";
+            var filePath = Path.Combine(folder, fileName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            var fileUrl = $"{Request.Scheme}://{Request.Host}/uploads/contracts/{fileName}";
+            return Ok(new { url = fileUrl });
         }
     }
 }
