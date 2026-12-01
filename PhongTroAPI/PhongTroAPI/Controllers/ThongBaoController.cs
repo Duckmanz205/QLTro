@@ -48,8 +48,8 @@ namespace PhongTroAPI.Controllers
             var tatCaThongBao = await _thongBaoRepo.GetAllAsync();
             var results = tatCaThongBao
                 .Where(t => t.MaQuanLy == maQuanLy 
-                            && t.TieuDe != "Äáº·t lá»‹ch xem phÃ²ng thÃ nh cÃ´ng" 
-                            && (t.TieuDe == null || !t.TieuDe.StartsWith("Cáº­p nháº­t sá»± cá»‘")))
+                            && t.TieuDe != "Đặt lịch xem phòng thành công" 
+                            && (t.TieuDe == null || !t.TieuDe.StartsWith("Cập nhật sự cố")))
                 .OrderByDescending(t => t.NgayGui)
                 .ToList();
 
@@ -67,7 +67,7 @@ namespace PhongTroAPI.Controllers
 
             var tatCaThongBao = await _thongBaoRepo.GetAllAsync();
             var results = tatCaThongBao
-                .Where(t => t.MaKhach == maKhach && t.TieuDe != "Äáº·t lá»‹ch xem phÃ²ng má»›i")
+                .Where(t => t.MaKhach == maKhach && t.TieuDe != "Đặt lịch xem phòng mới")
                 .OrderByDescending(t => t.NgayGui)
                 .ToList();
 
@@ -136,7 +136,7 @@ namespace PhongTroAPI.Controllers
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             var tatCaKhach = await _khachRepo.GetAllAsync();
 
-            var hopDongs = tatCaHopDong.Where(hd => hd.TrangThai == "Äang hiá»‡u lá»±c" || hd.TrangThai == "ÄÃ£ kÃ½").ToList();
+            var hopDongs = tatCaHopDong.Where(hd => hd.TrangThai == "Đang hiệu lực" || hd.TrangThai == "Đã ký").ToList();
             
             var results = new List<object>();
 

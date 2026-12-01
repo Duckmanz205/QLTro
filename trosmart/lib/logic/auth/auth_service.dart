@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosmart/models/user_model.dart';
@@ -8,12 +9,18 @@ import '../../shared/api_constants.dart';
 class AuthService {
   String get _baseUrl => ApiConstants.baseUrl.replaceAll('/api', '');
 
+  /// Notifies Header/Sidebar widgets whenever session display info changes.
+  static final ValueNotifier<int> sessionVersion = ValueNotifier<int>(0);
+
   // ── SharedPreferences keys ──
   static const String _keyToken = 'auth_token';
   static const String _keyVaiTro = 'vai_tro';
   static const String _keyMaKhach = 'ma_khach';
   static const String _keyMaQuanLy = 'ma_quan_ly';
   static const String _keyHoTen = 'ho_ten';
+  static const String _keyTenDangNhap = 'ten_dang_nhap';
+  static const String _keyEmail = 'user_email';
+  static const String _keyMaTaiKhoan = 'ma_tai_khoan';
 
   // ────────────────────────────────────────
   // LOGIN
@@ -90,6 +97,10 @@ class AuthService {
     await prefs.remove(_keyMaKhach);
     await prefs.remove(_keyMaQuanLy);
     await prefs.remove(_keyHoTen);
+    await prefs.remove(_keyTenDangNhap);
+    await prefs.remove(_keyEmail);
+    await prefs.remove(_keyMaTaiKhoan);
+    sessionVersion.value++;
   }
 
   // ────────────────────────────────────────
@@ -108,12 +119,59 @@ class AuthService {
     await prefs.setString(_keyToken, auth.token);
     await prefs.setString(_keyVaiTro, auth.vaiTro);
     await prefs.setString(_keyHoTen, auth.hoTen);
+    await prefs.setString(_keyTenDangNhap, auth.tenDangNhap);
+    await prefs.setInt(_keyMaTaiKhoan, auth.maTaiKhoan);
     if (auth.maKhach != null) {
       await prefs.setInt(_keyMaKhach, auth.maKhach!);
+    } else {
+      await prefs.remove(_keyMaKhach);
     }
     if (auth.maQuanLy != null) {
       await prefs.setInt(_keyMaQuanLy, auth.maQuanLy!);
+    } else {
+      await prefs.remove(_keyMaQuanLy);
     }
+    sessionVersion.value++;
+  }
+
+  Future<void> updateLocalProfileDisplay({
+    required String hoTen,
+    String? email,
+    int? maKhach,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyHoTen, hoTen);
+    if (email != null && email.isNotEmpty) {
+      await prefs.setString(_keyEmail, email);
+    } else {
+      await prefs.remove(_keyEmail);
+    }
+    if (maKhach != null) {
+      await prefs.setInt(_keyMaKhach, maKhach);
+    }
+    sessionVersion.value++;
+  }
+
+  Future<void> clearLocalMaKhach() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyMaKhach);
+    await prefs.remove(_keyEmail);
+    sessionVersion.value++;
+  }
+
+  Future<Map<String, String>> getSessionDisplayInfo() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'hoTen': prefs.getString(_keyHoTen) ?? '',
+      'vaiTro': prefs.getString(_keyVaiTro) ?? '',
+      'tenDangNhap': prefs.getString(_keyTenDangNhap) ?? '',
+      'email': prefs.getString(_keyEmail) ?? '',
+    };
+  }
+
+  Future<int?> getMaTaiKhoan() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_keyMaTaiKhoan);
   }
 
   Future<int?> getMaQuanLy() async {

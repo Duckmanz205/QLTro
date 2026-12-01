@@ -46,7 +46,10 @@ class ChatService {
         headers: headers,
         body: json.encode(tinNhan.toJson()),
       );
-      return response.statusCode == 200 || response.statusCode == 201;
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true;
+      }
+      throw Exception('Gửi tin nhắn thất bại (${response.statusCode}): ${response.body}');
     } catch (e) {
       throw Exception('Lỗi kết nối server: $e');
     }

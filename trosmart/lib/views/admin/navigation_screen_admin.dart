@@ -17,6 +17,7 @@ import 'AD_SuCo.dart';
 import 'AD_ThongBao.dart';
 import 'AD_QLThongKe.dart';
 import 'AD_Chat.dart';
+import 'AD_QLHoSo.dart';
 import 'admin_profile_screen.dart';
 
 // Import widgets
@@ -36,6 +37,8 @@ class AdminNavigationScreen extends StatefulWidget {
 }
 
 class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   // 1. Quản lý trạng thái bằng Tên Trang như phía User
   String _activePage = AdminPages.dashboard;
 
@@ -53,7 +56,8 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
     AdminPages.baoCao, // 9
     AdminPages.chat, // 10
     AdminPages.caiDat, // 11
-    AdminPages.taiKhoan, // 12
+    AdminPages.hoSoKhachThue, // 12
+    AdminPages.taiKhoan, // 13
   ];
 
   // 3. Hàm điều hướng dùng chung để đóng drawer và chuyển trang
@@ -61,7 +65,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
     setState(() {
       _activePage = pageName;
     });
-    if (Navigator.canPop(context)) {
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.pop(context);
     }
   }
@@ -87,34 +91,61 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const CustomAppBar(),
-      drawer: AdminDrawer(activePage: _activePage, onPageSelected: _navigateTo),
-      body: IndexedStack(
-        index: _pageOrder.indexOf(_activePage),
-        children: [
-          AdminHomeScreen(onNavigate: _navigateTo), // 0: Dashboard
-          const _CoSoManagementWrapper(), // 1: Cơ sở (Dynamic wrapper)
-          const PhongManagementView(), // 2: Phòng
-          ChangeNotifierProvider(
-            create: (context) => InvoiceController(),
-            child: const InvoiceScreen(),
-          ), // 3: Thu & Thuê (Hóa đơn)
-          const AdQLHopDong(), // 4: Hợp đồng (chờ hoàn thiện)
-          UtilityManagementView(isActive: _activePage == AdminPages.dienNuoc), // 5: Điện nước
-          const AD_SuCo(), // 6: Sự cố
-          AD_ThongBao(onNavigate: _navigateTo), // 7: Thông báo
-          const AdLichCongViec(), // 8: Lịch & Công việc
-          const StatisticsScreen(), // 9: Báo cáo (Thống kê)
-          const AdChat(), // 10: Chat
-          const AdminSettingsScreen(), // 11: Cài đặt (chờ hoàn thiện)
-          const AdminProfileScreen(), // 12: Tài khoản
-        ],
-      ),
-      bottomNavigationBar: CustomBottomNav(
-        currentIndex: _getBottomNavIndex(),
-        onTap: _onBottomNavTapped,
-      ),
+    final pageStack = IndexedStack(
+      index: _pageOrder.indexOf(_activePage),
+      children: [
+        AdminHomeScreen(onNavigate: _navigateTo), // 0: Dashboard
+        const _CoSoManagementWrapper(), // 1: Cơ sở (Dynamic wrapper)
+        const PhongManagementView(), // 2: Phòng
+        ChangeNotifierProvider(
+          create: (context) => InvoiceController(),
+          child: const InvoiceScreen(),
+        ), // 3: Thu & Thuê (Hóa đơn)
+        const AdQLHopDong(), // 4: Hợp đồng (chờ hoàn thiện)
+        UtilityManagementView(isActive: _activePage == AdminPages.dienNuoc), // 5: Điện nước
+        const AD_SuCo(), // 6: Sự cố
+        AD_ThongBao(onNavigate: _navigateTo), // 7: Thông báo
+        const AdLichCongViec(), // 8: Lịch & Công việc
+        const StatisticsScreen(), // 9: Báo cáo (Thống kê)
+        const AdChat(), // 10: Chat
+        const AdminSettingsScreen(), // 11: Cài đặt (chờ hoàn thiện)
+        const AdQLHoSo(), // 12: Hồ sơ khách thuê
+        const AdminProfileScreen(), // 13: Tài khoản
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isDesktop = constraints.maxWidth >= 900;
+        return Scaffold(
+          key: _scaffoldKey,
+          appBar: CustomAppBar(showMenuButton: !isDesktop),
+          drawer: isDesktop
+              ? null
+              : AdminDrawer(
+                  activePage: _activePage,
+                  onPageSelected: _navigateTo,
+                ),
+          body: isDesktop
+              ? Row(
+                  children: [
+                    AdminDrawer(
+                      activePage: _activePage,
+                      onPageSelected: _navigateTo,
+                      isPermanent: true,
+                    ),
+                    Expanded(child: pageStack),
+                  ],
+                )
+              : pageStack,
+          bottomNavigationBar: isDesktop
+              ? null
+              : CustomBottomNav(
+                  currentIndex: _getBottomNavIndex(),
+                  onTap: _onBottomNavTapped,
+                ),
+        );
+      },
     );
   }
 }

@@ -43,12 +43,12 @@ namespace PhongTroAPI.Services
             {
                 MaLichHen = await _counterRepo.GetNextSequenceValueAsync("lichhen_id"),
                 MaKhach = dto.MaKhach,        
-                HoTenKhach = dto.HoTenKhach ?? "KhÃ¡ch áº©n danh",
+                HoTenKhach = dto.HoTenKhach ?? "Khách ẩn danh",
                 Sdtkhach = dto.SdtKhach,       
                 MaPhong = dto.MaPhong,
                 ThoiGianHen = dto.ThoiGianHen,
                 GhiChu = dto.GhiChu,
-                TrangThai = "Chá» xÃ¡c nháº­n",    
+                TrangThai = "Chờ xác nhận",    
                 NgayTao = DateTime.Now
             };
 
@@ -68,8 +68,8 @@ namespace PhongTroAPI.Services
                     {
                         MaKhach = dto.MaKhach.Value,
                         MaQuanLy = maQuanLy.Value,
-                        TieuDe = "Äáº·t lá»‹ch xem phÃ²ng má»›i",
-                        NoiDung = $"KhÃ¡ch hÃ ng {dto.HoTenKhach} Ä‘Ã£ Ä‘áº·t lá»‹ch xem phÃ²ng {room.SoPhong} ({tenCoSo}) vÃ o lÃºc {dto.ThoiGianHen:dd/MM/yyyy HH:mm}.",
+                        TieuDe = "Đặt lịch xem phòng mới",
+                        NoiDung = $"Khách hàng {dto.HoTenKhach} đã đặt lịch xem phòng {room.SoPhong} ({tenCoSo}) vào lúc {dto.ThoiGianHen:dd/MM/yyyy HH:mm}.",
                         DaDoc = false,
                         NgayGui = DateTime.Now
                     };
@@ -81,8 +81,8 @@ namespace PhongTroAPI.Services
                 {
                     MaKhach = dto.MaKhach.Value,
                     MaQuanLy = maQuanLy,
-                    TieuDe = "Äáº·t lá»‹ch xem phÃ²ng thÃ nh cÃ´ng",
-                    NoiDung = $"Báº¡n Ä‘Ã£ Ä‘áº·t lá»‹ch xem phÃ²ng {room.SoPhong} ({tenCoSo}) vÃ o lÃºc {dto.ThoiGianHen:dd/MM/yyyy HH:mm}. Vui lÃ²ng chá» admin xÃ¡c nháº­n.",
+                    TieuDe = "Đặt lịch xem phòng thành công",
+                    NoiDung = $"Bạn đã đặt lịch xem phòng {room.SoPhong} ({tenCoSo}) vào lúc {dto.ThoiGianHen:dd/MM/yyyy HH:mm}. Vui lòng chờ admin xác nhận.",
                     DaDoc = false,
                     NgayGui = DateTime.Now
                 };
@@ -112,8 +112,8 @@ namespace PhongTroAPI.Services
                     MaPhong = lh.MaPhong,
                     HoTenKhach = lh.HoTenKhach,
                     SdtKhach = lh.Sdtkhach,
-                    SoPhong = p?.SoPhong ?? "Trá»‘ng",       
-                    TenCoSo = c?.TenCoSo ?? "ChÆ°a rÃµ cÆ¡ sá»Ÿ", 
+                    SoPhong = p?.SoPhong ?? "Trống",       
+                    TenCoSo = c?.TenCoSo ?? "Chưa rõ cơ sở", 
                     ThoiGianHen = lh.ThoiGianHen,
                     TrangThai = lh.TrangThai,
                     GhiChu = lh.GhiChu,
@@ -183,8 +183,8 @@ namespace PhongTroAPI.Services
                 ThoiGianHen = lh.ThoiGianHen,
                 GhiChu = lh.GhiChu,
                 TrangThai = lh.TrangThai,
-                SoPhong = p?.SoPhong ?? "Trá»‘ng",
-                TenCoSo = c?.TenCoSo ?? "ChÆ°a rÃµ cÆ¡ sá»Ÿ"
+                SoPhong = p?.SoPhong ?? "Trống",
+                TenCoSo = c?.TenCoSo ?? "Chưa rõ cơ sở"
             };
         }
 
@@ -202,11 +202,11 @@ namespace PhongTroAPI.Services
                 result.Add(new LichHenViewDto
                 {
                     MaLichHen = l.MaLichHen,
-                    SoPhong = p?.SoPhong ?? "Trá»‘ng",
-                    TenCoSo = c?.TenCoSo ?? "ChÆ°a rÃµ cÆ¡ sá»Ÿ",
+                    SoPhong = p?.SoPhong ?? "Trống",
+                    TenCoSo = c?.TenCoSo ?? "Chưa rõ cơ sở",
                     ThoiGianHen = l.ThoiGianHen,
                     GhiChu = l.GhiChu,
-                    TrangThai = l.TrangThai ?? "Chá» xÃ¡c nháº­n",
+                    TrangThai = l.TrangThai ?? "Chờ xác nhận",
                     NgayTao = l.NgayTao
                 });
             }

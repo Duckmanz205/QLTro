@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.Entities;
 using PhongTroAPI.Repositories.Mongo;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace PhongTroAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class NguoiQuanLyController : ControllerBase
     {
         private readonly NguoiQuanLyRepository _quanLyRepo;
@@ -49,27 +52,35 @@ namespace PhongTroAPI.Controllers
             var existingManager = await _quanLyRepo.GetByIdAsync(id);
             if (existingManager == null) return NotFound();
 
-            if (!string.IsNullOrEmpty(nguoiQuanLy.ThongTinNganHang?.TenNganHang))
+            if (existingManager.ThongTinNganHang == null)
+                existingManager.ThongTinNganHang = new PhongTroAPI.Entities.Embedded.ThongTinNganHangItem();
+
+            if (!string.IsNullOrWhiteSpace(nguoiQuanLy.ThongTinNganHang?.TenNganHang))
             {
+                var bankName = nguoiQuanLy.ThongTinNganHang.TenNganHang.Trim();
                 var allBanks = await _nganHangRepo.GetAllAsync();
-                var bank = allBanks.FirstOrDefault(b => b.TenNganHang == nguoiQuanLy.ThongTinNganHang?.TenNganHang);
-                
+                var bank = allBanks.FirstOrDefault(b => b.TenNganHang == bankName || b.TenVietTat == bankName);
+
                 if (bank == null)
                 {
                     int newMaNganHang = await _counterRepo.GetNextSequenceValueAsync("nganhang_id");
-                    bank = new NganHang { MaNganHang = newMaNganHang, TenNganHang = nguoiQuanLy.ThongTinNganHang?.TenNganHang, MaBin = "0000" };
+                    bank = new NganHang { MaNganHang = newMaNganHang, TenNganHang = bankName, MaBin = "0000" };
                     await _nganHangRepo.CreateAsync(bank);
                 }
                 existingManager.ThongTinNganHang.MaNganHang = bank.MaNganHang;
+                existingManager.ThongTinNganHang.TenNganHang = bank.TenNganHang ?? bankName;
+            }
+            else
+            {
+                existingManager.ThongTinNganHang.MaNganHang = null;
+                existingManager.ThongTinNganHang.TenNganHang = null;
             }
 
             existingManager.HoTen = nguoiQuanLy.HoTen;
-            if (existingManager.ThongTinNganHang == null) existingManager.ThongTinNganHang = new PhongTroAPI.Entities.Embedded.ThongTinNganHangItem();
-
-            existingManager.Sdt = nguoiQuanLy.Sdt;
-            existingManager.Email = nguoiQuanLy.Email;
-            existingManager.ThongTinNganHang.SoTaiKhoan = nguoiQuanLy.ThongTinNganHang?.SoTaiKhoan;
-            existingManager.ThongTinNganHang.ChuTaiKhoan = nguoiQuanLy.ThongTinNganHang?.ChuTaiKhoan;
+            existingManager.Sdt = string.IsNullOrWhiteSpace(nguoiQuanLy.Sdt) ? null : nguoiQuanLy.Sdt.Trim();
+            existingManager.Email = string.IsNullOrWhiteSpace(nguoiQuanLy.Email) ? null : nguoiQuanLy.Email.Trim();
+            existingManager.ThongTinNganHang.SoTaiKhoan = string.IsNullOrWhiteSpace(nguoiQuanLy.ThongTinNganHang?.SoTaiKhoan) ? null : nguoiQuanLy.ThongTinNganHang!.SoTaiKhoan!.Trim();
+            existingManager.ThongTinNganHang.ChuTaiKhoan = string.IsNullOrWhiteSpace(nguoiQuanLy.ThongTinNganHang?.ChuTaiKhoan) ? null : nguoiQuanLy.ThongTinNganHang!.ChuTaiKhoan!.Trim();
 
             await _quanLyRepo.UpdateAsync(id, existingManager);
             return NoContent();

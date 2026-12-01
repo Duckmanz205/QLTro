@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,6 +42,13 @@ public class InvoiceService : IInvoiceService
         _counterRepo = counterRepo;
     }
 
+    private async Task<(string? MaBin, string TenVietTat)> ResolveBankInfoAsync(int? maNganHang)
+    {
+        if (!maNganHang.HasValue) return (null, string.Empty);
+        var bank = await _nganHangRepo.GetByIdAsync(maNganHang.Value);
+        return (bank?.MaBin, bank?.TenVietTat ?? string.Empty);
+    }
+
     public async Task<List<InvoiceDto>> GetInvoicesAsync(int? month, int? year, int? maQuanLy = null)
     {
         var allInvoices = await _hoaDonRepo.GetAllAsync();
@@ -64,6 +71,7 @@ public class InvoiceService : IInvoiceService
 
             var k = h.MaKhach.HasValue ? await _khachThueRepo.GetByIdAsync(h.MaKhach.Value) : null;
             var ql = c?.MaQuanLy.HasValue == true ? await _quanLyRepo.GetByIdAsync(c.MaQuanLy.Value) : null;
+            var (maBin, tenVietTat) = await ResolveBankInfoAsync(ql?.ThongTinNganHang?.MaNganHang);
 
             result.Add(new InvoiceDto
             {
@@ -87,14 +95,14 @@ public class InvoiceService : IInvoiceService
                 PhuPhi = h.PhuPhi ?? 0,
                 MoTaPhuPhi = h.MoTaPhuPhi,
                 TongTien = h.TongTien,
-                TrangThai = h.TrangThai ?? "ChÆ°a thanh toÃ¡n",
+                TrangThai = h.TrangThai ?? "Chưa thanh toán",
                 NgayLap = h.NgayLap.HasValue ? h.NgayLap.Value.ToString("yyyy-MM-dd") : null,
                 HanThanhToan = h.HanThanhToan.HasValue ? h.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
                 NgayThanhToan = h.NgayThanhToan.HasValue ? h.NgayThanhToan.Value.ToString("yyyy-MM-dd") : null,
                 SoTaiKhoan = ql?.ThongTinNganHang?.SoTaiKhoan,
                 TenTaiKhoan = ql?.ThongTinNganHang?.ChuTaiKhoan,
-                MaBin = ql?.ThongTinNganHang?.MaNganHang.ToString(),
-                TenVietTat = ""
+                MaBin = maBin,
+                TenVietTat = tenVietTat
             });
         }
 
@@ -115,6 +123,7 @@ public class InvoiceService : IInvoiceService
             var c = p != null ? await _coSoRepo.GetByIdAsync(p.MaCoSo) : null;
             var k = await _khachThueRepo.GetByIdAsync(maKhach);
             var ql = c?.MaQuanLy.HasValue == true ? await _quanLyRepo.GetByIdAsync(c.MaQuanLy.Value) : null;
+            var (maBin, tenVietTat) = await ResolveBankInfoAsync(ql?.ThongTinNganHang?.MaNganHang);
 
             result.Add(new InvoiceDto
             {
@@ -138,14 +147,14 @@ public class InvoiceService : IInvoiceService
                 PhuPhi = h.PhuPhi ?? 0,
                 MoTaPhuPhi = h.MoTaPhuPhi,
                 TongTien = h.TongTien,
-                TrangThai = h.TrangThai ?? "ChÆ°a thanh toÃ¡n",
+                TrangThai = h.TrangThai ?? "Chưa thanh toán",
                 NgayLap = h.NgayLap.HasValue ? h.NgayLap.Value.ToString("yyyy-MM-dd") : null,
                 HanThanhToan = h.HanThanhToan.HasValue ? h.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
                 NgayThanhToan = h.NgayThanhToan.HasValue ? h.NgayThanhToan.Value.ToString("yyyy-MM-dd") : null,
                 SoTaiKhoan = ql?.ThongTinNganHang?.SoTaiKhoan,
                 TenTaiKhoan = ql?.ThongTinNganHang?.ChuTaiKhoan,
-                MaBin = ql?.ThongTinNganHang?.MaNganHang.ToString(),
-                TenVietTat = ""
+                MaBin = maBin,
+                TenVietTat = tenVietTat
             });
         }
 
@@ -163,6 +172,7 @@ public class InvoiceService : IInvoiceService
         var c = p != null ? await _coSoRepo.GetByIdAsync(p.MaCoSo) : null;
         var k = h.MaKhach.HasValue ? await _khachThueRepo.GetByIdAsync(h.MaKhach.Value) : null;
         var ql = c?.MaQuanLy.HasValue == true ? await _quanLyRepo.GetByIdAsync(c.MaQuanLy.Value) : null;
+        var (maBin, tenVietTat) = await ResolveBankInfoAsync(ql?.ThongTinNganHang?.MaNganHang);
 
         return new InvoiceDto
         {
@@ -186,21 +196,21 @@ public class InvoiceService : IInvoiceService
             PhuPhi = h.PhuPhi ?? 0,
             MoTaPhuPhi = h.MoTaPhuPhi,
             TongTien = h.TongTien,
-            TrangThai = h.TrangThai ?? "ChÆ°a thanh toÃ¡n",
+            TrangThai = h.TrangThai ?? "Chưa thanh toán",
             NgayLap = h.NgayLap.HasValue ? h.NgayLap.Value.ToString("yyyy-MM-dd") : null,
             HanThanhToan = h.HanThanhToan.HasValue ? h.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
             NgayThanhToan = h.NgayThanhToan.HasValue ? h.NgayThanhToan.Value.ToString("yyyy-MM-dd") : null,
             SoTaiKhoan = ql?.ThongTinNganHang?.SoTaiKhoan,
             TenTaiKhoan = ql?.ThongTinNganHang?.ChuTaiKhoan,
-            MaBin = ql?.ThongTinNganHang?.MaNganHang.ToString(),
-            TenVietTat = ""
+            MaBin = maBin,
+            TenVietTat = tenVietTat
         };
     }
 
     public async Task<InvoiceDto> CreateInvoiceAsync(InvoiceCreateDto createDto)
     {
         var phong = await _phongRepo.GetByIdAsync(createDto.MaPhong);
-        if (phong == null) throw new Exception("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");
+        if (phong == null) throw new Exception("Không tìm thấy phòng.");
         
         var coSo = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
 
@@ -208,7 +218,7 @@ public class InvoiceService : IInvoiceService
         if (!maKhach.HasValue)
         {
             var hopDongs = await _hopDongRepo.GetAllAsync();
-            var hopDong = hopDongs.FirstOrDefault(hd => hd.MaPhong == createDto.MaPhong && hd.TrangThai == "Äang hiá»‡u lá»±c");
+            var hopDong = hopDongs.FirstOrDefault(hd => hd.MaPhong == createDto.MaPhong && hd.TrangThai == "Đang hiệu lực");
             if (hopDong != null)
             {
                 maKhach = hopDong.MaKhach;
@@ -240,7 +250,7 @@ public class InvoiceService : IInvoiceService
             PhuPhi = createDto.PhuPhi,
             MoTaPhuPhi = createDto.MoTaPhuPhi,
             TongTien = tongTien,
-            TrangThai = "ChÆ°a thanh toÃ¡n",
+            TrangThai = "Chưa thanh toán",
             NgayLap = DateOnly.FromDateTime(DateTime.Now),
             HanThanhToan = DateOnly.FromDateTime(DateTime.Now.AddDays(5))
         };
@@ -286,6 +296,7 @@ public class InvoiceService : IInvoiceService
         }
 
         var ql = coSo?.MaQuanLy.HasValue == true ? await _quanLyRepo.GetByIdAsync(coSo.MaQuanLy.Value) : null;
+        var (maBin, tenVietTat) = await ResolveBankInfoAsync(ql?.ThongTinNganHang?.MaNganHang);
 
         return new InvoiceDto
         {
@@ -314,8 +325,8 @@ public class InvoiceService : IInvoiceService
             HanThanhToan = hoaDon.HanThanhToan.HasValue ? hoaDon.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
             SoTaiKhoan = ql?.ThongTinNganHang?.SoTaiKhoan,
             TenTaiKhoan = ql?.ThongTinNganHang?.ChuTaiKhoan,
-            MaBin = ql?.ThongTinNganHang?.MaNganHang.ToString(),
-            TenVietTat = ""
+            MaBin = maBin,
+            TenVietTat = tenVietTat
         };
     }
 
@@ -325,7 +336,7 @@ public class InvoiceService : IInvoiceService
         if (invoice == null) return false;
 
         invoice.TrangThai = updateDto.TrangThai;
-        if (updateDto.TrangThai == "ÄÃ£ thanh toÃ¡n")
+        if (updateDto.TrangThai == "Đã thanh toán")
         {
             invoice.NgayThanhToan = DateOnly.FromDateTime(DateTime.Now);
         }

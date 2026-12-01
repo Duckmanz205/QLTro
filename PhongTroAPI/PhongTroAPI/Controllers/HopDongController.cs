@@ -66,7 +66,7 @@ namespace PhongTroAPI.Controllers
             }
 
             var data = await _hopDongService.GetChiTietHopDongAsync(id);
-            if (data == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y há»£p Ä‘á»“ng!");
+            if (data == null) return NotFound("Không tìm thấy hợp đồng!");
             return Ok(data);
         }
 
@@ -86,7 +86,7 @@ namespace PhongTroAPI.Controllers
 
             var result = await _hopDongService.CreateHopDongAsync(dto, maQuanLy);
             if (result) return Ok(true);
-            return BadRequest("KhÃ´ng thá»ƒ táº¡o há»£p Ä‘á»“ng nhÃ¡p. Vui lÃ²ng kiá»ƒm tra láº¡i mÃ£ phÃ²ng/mÃ£ khÃ¡ch.");
+            return BadRequest("Không thể tạo hợp đồng nháp. Vui lòng kiểm tra lại mã phòng/mã khách.");
         }
 
         // PUT: api/HopDong/5
@@ -106,15 +106,15 @@ namespace PhongTroAPI.Controllers
             {
                 var result = await _hopDongService.UpdateHopDongAsync(id, dto, maQuanLy);
                 if (result) return Ok(true);
-                return BadRequest("KhÃ´ng tÃ¬m tháº¥y há»£p Ä‘á»“ng Ä‘á»ƒ cáº­p nháº­t.");
+                return BadRequest("Không tìm thấy hợp đồng để cập nhật.");
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ex.Message); // Tráº£ vá» thÃ´ng bÃ¡o lá»—i náº¿u há»£p Ä‘á»“ng Ä‘Ã£ kÃ½
+                return BadRequest(ex.Message); // Trả về thông báo lỗi nếu hợp đồng đã ký
             }
             catch (Exception ex)
             {
-                return StatusCode(500, "Lá»—i server: " + ex.Message);
+                return StatusCode(500, "Lỗi server: " + ex.Message);
             }
         }
 
@@ -133,24 +133,24 @@ namespace PhongTroAPI.Controllers
             {
                 var result = await _hopDongService.DeleteHopDongAsync(id, maQuanLy);
                 if (result) return Ok(true);
-                return BadRequest("KhÃ´ng thá»ƒ xÃ³a do dÃ­nh khÃ³a ngoáº¡i hoáº·c khÃ´ng tÃ¬m tháº¥y!");
+                return BadRequest("Không thể xóa do dính khóa ngoại hoặc không tìm thấy!");
             }
             catch (InvalidOperationException ex)
             {
-                // Báº¯t Ä‘Ãºng lá»—i nghiá»‡p vá»¥ "Äang hiá»‡u lá»±c" vÃ  bÃ¡o vá» cho App
+                // Bắt đúng lỗi nghiệp vụ "Đang hiệu lực" và báo về cho App
                 return BadRequest(ex.Message); 
             }
             catch (Exception ex)
             {
-                return StatusCode(500, "Lá»—i server: " + ex.Message);
+                return StatusCode(500, "Lỗi server: " + ex.Message);
             }
         }
 
-        // POST: api/HopDong/5/ky (Giao thá»©c kÃ½ sá»‘ tá»« Ä‘iá»‡n thoáº¡i KhÃ¡ch)
+        // POST: api/HopDong/5/ky (Giao thức ký số từ điện thoại Khách)
         [HttpPost("{id}/ky")]
         public async Task<IActionResult> KyHopDong(int id, [FromBody] KyHopDongNangCaoDto dto)
         {
-            if (id != dto.MaHopDong) return BadRequest("ID khÃ´ng khá»›p!");
+            if (id != dto.MaHopDong) return BadRequest("ID không khớp!");
             
             var maKhachClaim = User.FindFirst("MaKhach")?.Value;
             if (int.TryParse(maKhachClaim, out int maKhach))
@@ -163,7 +163,7 @@ namespace PhongTroAPI.Controllers
 
             var result = await _hopDongService.KyHopDongNangCaoAsync(dto);
             if (result) return Ok(true);
-            return BadRequest("KhÃ´ng thá»ƒ kÃ½ há»£p Ä‘á»“ng. CÃ³ thá»ƒ há»£p Ä‘á»“ng Ä‘Ã£ Ä‘Æ°á»£c kÃ½ trÆ°á»›c Ä‘Ã³!");
+            return BadRequest("Không thể ký hợp đồng. Có thể hợp đồng đã được ký trước đó!");
         }
 
         // POST: api/HopDong/5/gia-han
@@ -181,7 +181,7 @@ namespace PhongTroAPI.Controllers
 
             var result = await _hopDongService.GiaHanHopDongAsync(id, dto, maQuanLy);
             if (result) return Ok(true);
-            return BadRequest("Gia háº¡n tháº¥t báº¡i.");
+            return BadRequest("Gia hạn thất bại.");
         }
 
         // POST: api/HopDong/5/yeu-cau-gia-han
@@ -197,7 +197,7 @@ namespace PhongTroAPI.Controllers
 
             var result = await _hopDongService.YeuCauGiaHanAsync(id, maKhach);
             if (result) return Ok(true);
-            return BadRequest("Gá»­i yÃªu cáº§u gia háº¡n tháº¥t báº¡i.");
+            return BadRequest("Gửi yêu cầu gia hạn thất bại.");
         }
 
         // POST: api/HopDong/5/tu-choi-gia-han
@@ -213,10 +213,10 @@ namespace PhongTroAPI.Controllers
 
             bool result = await _hopDongService.TuChoiGiaHanAsync(id, maQuanLy);
             if (result) return Ok(true);
-            return BadRequest("Tá»« chá»‘i gia háº¡n tháº¥t báº¡i.");
+            return BadRequest("Từ chối gia hạn thất bại.");
         }
 
-        // POST: api/HopDong/5/yeu-cau-ket-thuc-som (User gá»­i yÃªu cáº§u káº¿t thÃºc há»£p Ä‘á»“ng sá»›m)
+        // POST: api/HopDong/5/yeu-cau-ket-thuc-som (User gửi yêu cầu kết thúc hợp đồng sớm)
         [HttpPost("{id}/yeu-cau-ket-thuc-som")]
         public async Task<IActionResult> YeuCauKetThucSom(int id, [FromBody] YeuCauKetThucSomDto dto)
         {
@@ -231,10 +231,10 @@ namespace PhongTroAPI.Controllers
 
             bool result = await _hopDongService.YeuCauKetThucSomAsync(id, dto, maKhach);
             if (result) return Ok(true);
-            return BadRequest("Gá»­i yÃªu cáº§u káº¿t thÃºc sá»›m tháº¥t báº¡i. Há»£p Ä‘á»“ng pháº£i Ä‘ang cÃ³ hiá»‡u lá»±c.");
+            return BadRequest("Gửi yêu cầu kết thúc sớm thất bại. Hợp đồng phải đang có hiệu lực.");
         }
 
-        // POST: api/HopDong/5/duyet-ket-thuc-som (Admin duyá»‡t yÃªu cáº§u káº¿t thÃºc sá»›m)
+        // POST: api/HopDong/5/duyet-ket-thuc-som (Admin duyệt yêu cầu kết thúc sớm)
         [HttpPost("{id}/duyet-ket-thuc-som")]
         public async Task<IActionResult> DuyetKetThucSom(int id, [FromBody] DuyetKetThucSomDto dto)
         {
@@ -249,10 +249,10 @@ namespace PhongTroAPI.Controllers
 
             bool result = await _hopDongService.DuyetKetThucSomAsync(id, dto, maQuanLy);
             if (result) return Ok(true);
-            return BadRequest("Duyá»‡t káº¿t thÃºc sá»›m tháº¥t báº¡i.");
+            return BadRequest("Duyệt kết thúc sớm thất bại.");
         }
 
-        // POST: api/HopDong/5/tu-choi-ket-thuc-som (Admin tá»« chá»‘i yÃªu cáº§u káº¿t thÃºc sá»›m)
+        // POST: api/HopDong/5/tu-choi-ket-thuc-som (Admin từ chối yêu cầu kết thúc sớm)
         [HttpPost("{id}/tu-choi-ket-thuc-som")]
         public async Task<IActionResult> TuChoiKetThucSom(int id)
         {
@@ -265,7 +265,7 @@ namespace PhongTroAPI.Controllers
 
             bool result = await _hopDongService.TuChoiKetThucSomAsync(id, maQuanLy);
             if (result) return Ok(true);
-            return BadRequest("Tá»« chá»‘i yÃªu cáº§u káº¿t thÃºc sá»›m tháº¥t báº¡i.");
+            return BadRequest("Từ chối yêu cầu kết thúc sớm thất bại.");
         }
 
         [HttpGet("{id}/export-pdf")]
@@ -289,14 +289,14 @@ namespace PhongTroAPI.Controllers
                 }
             }
 
-            // 1. Láº¥y dá»¯ liá»‡u há»£p Ä‘á»“ng tá»« SQL Server ra
+            // 1. Lấy dữ liệu hợp đồng từ SQL Server ra
             var contract = await _hopDongService.GetByIdAsync(id);
             if (contract == null) return NotFound();
 
-            // 2. Váº½ file hoáº·c Ä‘á»c file PDF máº«u Ä‘Ã£ sinh sáºµn tá»« thÆ° má»¥c wwroot/uploads
+            // 2. Vẽ file hoặc đọc file PDF mẫu đã sinh sẵn từ thư mục wwroot/uploads
             byte[] pdfBytes = await _hopDongService.GeneratePdfBytesAsync(contract); 
 
-            // 3. Báº¯n tráº£ vá» máº£ng byte dá»¯ liá»‡u thÃ´ kÃ¨m Ä‘á»‹nh dáº¡ng Content-Type chuáº©n PDF
+            // 3. Bắn trả về mảng byte dữ liệu thô kèm định dạng Content-Type chuẩn PDF
             return File(pdfBytes, "application/pdf", $"HopDong_{id}.pdf");
         }
 
@@ -304,7 +304,7 @@ namespace PhongTroAPI.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> UploadContractFile(IFormFile file)
         {
-            if (file == null || file.Length == 0) return BadRequest("File khÃ´ng há»£p lá»‡");
+            if (file == null || file.Length == 0) return BadRequest("File không hợp lệ");
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "contracts");
             Directory.CreateDirectory(folder);

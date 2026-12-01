@@ -1,15 +1,15 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import '../../logic/auth/auth_service.dart';
 import '../../shared/app_colors.dart';
 import '../../models/su_co.dart';
 import '../../services/su_co_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import '../../shared/api_constants.dart';
-import '../../logic/auth/auth_service.dart';
+import '../../shared/upload_helper.dart';
 
 /// --- TIÊU ĐỀ TRANG VÀ NÚT TẠO YÊU CẦU ---
 class ActionHeader extends StatelessWidget {
@@ -124,37 +124,22 @@ class _NewRequestFormState extends State<NewRequestForm> {
     setState(() => _isUploadingImage = true);
 
     try {
-      final file = File(pickedFile.path);
-      final uri = Uri.parse('${ApiConstants.baseUrl}/SuCo/upload-image');
-      final request = http.MultipartRequest('POST', uri);
+      final publicUrl = await uploadPickedImage(
+        endpointPath: '/SuCo/upload-image',
+        pickedFile: pickedFile,
+      );
 
-      final token = await AuthService().getToken();
-      if (token != null) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
+      setState(() {
+        _uploadedImageUrl = publicUrl;
+      });
 
-      request.files.add(await http.MultipartFile.fromPath('file', file.path));
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final publicUrl = data['url'] as String;
-
-        setState(() {
-          _uploadedImageUrl = publicUrl;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã tải hình ảnh lên thành công!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      } else {
-        throw Exception('Lỗi tải ảnh lên máy chủ (${response.statusCode})');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đã tải hình ảnh lên thành công!'),
+            backgroundColor: Colors.green,
+          ),
+        );
       }
     } catch (e) {
       debugPrint("Upload Error: $e");
@@ -511,9 +496,310 @@ class _IssueHistoryListState extends State<IssueHistoryList> {
   Future<void> _loadHistory() async {
     final prefs = await SharedPreferences.getInstance();
     final maKhach = prefs.getInt('ma_khach') ?? 1;
+    if (!mounted) return;
     setState(() {
       _futureSuCo = SuCoService().getSuCoForUser(maKhach);
     });
+  }
+
+  Future<void> _confirmDeleteIssue(SuCo suCo) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xác nhận xóa'),
+        content: Text('Bạn có chắc muốn xóa báo cáo "${suCo.tieuDe}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final success = await SuCoService().deleteSuCo(suCo.maSuCo);
+      if (!mounted) return;
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đã xóa báo cáo sự cố.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        await _loadHistory();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể xóa báo cáo sự cố.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Lỗi xóa sự cố: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _showEditIssueSheet(SuCo suCo) async {
+    final titleController = TextEditingController(text: suCo.tieuDe);
+    final descController = TextEditingController(text: suCo.moTa ?? '');
+    String? imageUrl = suCo.hinhAnh;
+    bool isSaving = false;
+    bool isUploading = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: EdgeInsets.only(
+                top: 20,
+                left: 20,
+                right: 20,
+                bottom: MediaQuery.of(modalContext).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 48,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Chỉnh sửa báo cáo sự cố',
+                      style: GoogleFonts.inter(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.userPurple,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Tiêu đề sự cố *',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: titleController,
+                      onChanged: (_) => setModalState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Nhập tiêu đề sự cố',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Mô tả chi tiết',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: descController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Mô tả tình trạng sự cố...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Hình ảnh minh chứng',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                        ),
+                        Row(
+                          children: [
+                            if (imageUrl != null && imageUrl!.isNotEmpty)
+                              TextButton(
+                                onPressed: isUploading
+                                    ? null
+                                    : () => setModalState(() => imageUrl = null),
+                                child: const Text(
+                                  'Xóa ảnh',
+                                  style: TextStyle(color: Colors.red, fontSize: 12),
+                                ),
+                              ),
+                            TextButton.icon(
+                              onPressed: isUploading
+                                  ? null
+                                  : () async {
+                                      final picker = ImagePicker();
+                                      final picked = await picker.pickImage(
+                                        source: ImageSource.gallery,
+                                        imageQuality: 80,
+                                      );
+                                      if (picked == null) return;
+                                      setModalState(() => isUploading = true);
+                                      try {
+                                        final uploaded = await uploadPickedImage(
+                                          endpointPath: '/SuCo/upload-image',
+                                          pickedFile: picked,
+                                        );
+                                        setModalState(() => imageUrl = uploaded);
+                                      } catch (e) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('Lỗi tải ảnh: $e'),
+                                              backgroundColor: Colors.red,
+                                            ),
+                                          );
+                                        }
+                                      } finally {
+                                        setModalState(() => isUploading = false);
+                                      }
+                                    },
+                              icon: isUploading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.photo_library_outlined, size: 16),
+                              label: Text(
+                                imageUrl != null && imageUrl!.isNotEmpty
+                                    ? 'Đổi ảnh'
+                                    : 'Thêm ảnh',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    if (imageUrl != null && imageUrl!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6, bottom: 8),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            ApiConstants.formatImageUrl(imageUrl) ?? imageUrl!,
+                            height: 120,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: isSaving ||
+                                isUploading ||
+                                titleController.text.trim().isEmpty
+                            ? null
+                            : () async {
+                                setModalState(() => isSaving = true);
+                                try {
+                                  final success = await SuCoService().updateSuCo(
+                                    suCo.maSuCo,
+                                    tieuDe: titleController.text.trim(),
+                                    moTa: descController.text.trim(),
+                                    hinhAnh: imageUrl,
+                                  );
+                                  if (!mounted) return;
+                                  if (modalContext.mounted) {
+                                    Navigator.pop(modalContext);
+                                  }
+                                  if (success) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Cập nhật báo cáo sự cố thành công!'),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                    await _loadHistory();
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Không thể cập nhật báo cáo sự cố.'),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  setModalState(() => isSaving = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Lỗi cập nhật: $e'),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.userPurple,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                        child: isSaving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Lưu thay đổi',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -560,14 +846,18 @@ class _IssueHistoryListState extends State<IssueHistoryList> {
               }
 
               final dateStr = suCo.ngayBao != null ? '${suCo.ngayBao!.day}/${suCo.ngayBao!.month}/${suCo.ngayBao!.year}' : '';
+              final isPending = statusLower == 'chờ xử lý';
               
               return Padding(
                 padding: const EdgeInsets.only(bottom: 16.0),
                 child: HistoryCard(
                   title: suCo.tieuDe,
+                  description: suCo.moTa,
                   date: dateStr,
                   status: suCo.trangThai ?? 'Chờ xử lý',
                   statusColor: statusColor,
+                  onEdit: isPending ? () => _showEditIssueSheet(suCo) : null,
+                  onDelete: isPending ? () => _confirmDeleteIssue(suCo) : null,
                   child: detailWidget,
                 ),
               );
@@ -581,17 +871,23 @@ class _IssueHistoryListState extends State<IssueHistoryList> {
 
 class HistoryCard extends StatelessWidget {
   final String title;
+  final String? description;
   final String date;
   final String status;
   final Color statusColor;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
   final Widget child;
 
   const HistoryCard({
     super.key,
     required this.title,
+    this.description,
     required this.date,
     required this.status,
     required this.statusColor,
+    this.onEdit,
+    this.onDelete,
     required this.child,
   });
 
@@ -606,24 +902,34 @@ class HistoryCard extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0x05000000), blurRadius: 4)],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_today_outlined, size: 12, color: Colors.grey),
-                      const SizedBox(width: 4),
-                      Text(date, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-                    ],
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(Icons.calendar_today_outlined, size: 12, color: Colors.grey),
+                        const SizedBox(width: 4),
+                        Text(date, style: const TextStyle(color: Colors.grey, fontSize: 11)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -645,8 +951,51 @@ class HistoryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (description != null && description!.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              description!.trim(),
+              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
           const SizedBox(height: 16),
           child,
+          if (onEdit != null || onDelete != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (onEdit != null)
+                  TextButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Sửa', style: TextStyle(fontSize: 12)),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.userPurple,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                if (onDelete != null) ...[
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: const Text('Xóa', style: TextStyle(fontSize: 12)),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
         ],
       ),
     );

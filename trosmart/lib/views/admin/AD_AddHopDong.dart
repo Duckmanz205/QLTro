@@ -32,6 +32,7 @@ class _AdAddHopDongState extends State<AdAddHopDong> {
 
   bool _isFetchingData = true;
   bool _isSubmitting = false;
+  String? _loadError;
 
   @override
   void initState() {
@@ -41,6 +42,10 @@ class _AdAddHopDongState extends State<AdAddHopDong> {
 
   // 🌐 1. TẢI DỮ LIỆU ĐỘNG (KHÁCH THUÊ & PHÒNG TRỐNG) TỪ BACKEND
   Future<void> _fetchInitialData() async {
+    setState(() {
+      _isFetchingData = true;
+      _loadError = null;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       final maQuanLy = prefs.getInt('ma_quan_ly') ?? 1;
@@ -59,21 +64,30 @@ class _AdAddHopDongState extends State<AdAddHopDong> {
 
       List<dynamic> parsedCustomers = [];
       List<dynamic> parsedRooms = [];
+      String? error;
 
       if (customerRes.statusCode == 200) {
         parsedCustomers = jsonDecode(customerRes.body);
       }
       if (roomRes.statusCode == 200) {
         parsedRooms = jsonDecode(roomRes.body);
+      } else {
+        error = 'Không thể tải danh sách phòng trống (${roomRes.statusCode})';
       }
 
+      if (!mounted) return;
       setState(() {
         _customers = parsedCustomers;
         _rooms = parsedRooms;
+        _loadError = error;
         _isFetchingData = false;
       });
     } catch (e) {
-      setState(() => _isFetchingData = false);
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Lỗi kết nối máy chủ: $e';
+        _isFetchingData = false;
+      });
       debugPrint("Lỗi nạp dữ liệu ban đầu lập hợp đồng: $e");
     }
   }
@@ -418,6 +432,34 @@ class _AdAddHopDongState extends State<AdAddHopDong> {
 
   // Dropdown chọn Phòng trống lấy từ DB
   Widget _buildRoomDropdown() {
+    if (_rooms.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFBEB),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFFDE68A)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, color: Color(0xFFD97706), size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _loadError ?? 'Hiện không có phòng trống khả dụng.',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF92400E)),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _fetchInitialData,
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('Tải lại'),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       decoration: BoxDecoration(
@@ -432,17 +474,18 @@ class _AdAddHopDongState extends State<AdAddHopDong> {
           isExpanded: true,
           items: _rooms.map((room) {
             return DropdownMenuItem<int>(
-              value: room['maPhong'],
+              value: room['maPhong'] as int?,
               child: Text("Phòng ${room['soPhong']} - ${room['tenCoSo']}", style: const TextStyle(fontSize: 14)),
             );
           }).toList(),
           onChanged: (val) {
+            if (val == null) return;
             setState(() {
               _selectedMaPhong = val;
-              // Nếu admin chọn phòng trọ nào, tự động điền giá gốc của phòng đó lên TextField mẫu của ông
               final selectedRoom = _rooms.firstWhere((r) => r['maPhong'] == val);
-              _giaThueController.text = selectedRoom['giaThue'].toString();
-              _tienCocController.text = selectedRoom['giaThue'].toString(); // Cọc mặc định bằng 1 tháng tiền phòng
+              final giaThueStr = (selectedRoom['giaThue'] ?? 3000000).toString();
+              _giaThueController.text = giaThueStr;
+              _tienCocController.text = giaThueStr;
             });
           },
         ),

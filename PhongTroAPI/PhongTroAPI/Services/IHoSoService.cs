@@ -21,19 +21,22 @@ namespace PhongTroAPI.Services
         /// hoặc ném <see cref="UnauthorizedAccessException"/> nếu claim không hợp lệ;
         /// hoặc ném <see cref="KeyNotFoundException"/> nếu không tìm thấy hồ sơ.
         /// </returns>
-        Task<HoSoDto> LayHoSoBanThanAsync(string? maKhachClaim, CancellationToken cancellationToken = default);
+        Task<HoSoDto> LayHoSoBanThanAsync(string? maKhachClaim, string? maTaiKhoanClaim = null, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Khách Thuê tạo mới hồ sơ cá nhân nếu tài khoản chưa có hồ sơ liên kết.
+        /// </summary>
+        Task<HoSoDto> TaoHoSoBanThanAsync(string? maTaiKhoanClaim, CapNhatHoSoRequest request, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Khách Thuê cập nhật hồ sơ cá nhân của chính mình.
         /// </summary>
-        /// <param name="maKhachClaim">Giá trị claim "MaKhach" lấy từ JWT token.</param>
-        /// <param name="request">Dữ liệu cần cập nhật.</param>
-        /// <param name="cancellationToken">Token huỷ bất đồng bộ.</param>
-        /// <returns>
-        /// <see cref="HoSoDto"/> sau khi cập nhật thành công;
-        /// hoặc ném exception tương ứng nếu thất bại.
-        /// </returns>
-        Task<HoSoDto> CapNhatHoSoBanThanAsync(string? maKhachClaim, CapNhatHoSoRequest request, CancellationToken cancellationToken = default);
+        Task<HoSoDto> CapNhatHoSoBanThanAsync(string? maKhachClaim, CapNhatHoSoRequest request, string? maTaiKhoanClaim = null, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Khách Thuê xóa hồ sơ cá nhân của chính mình (chặn nếu đang có hợp đồng hiệu lực).
+        /// </summary>
+        Task XoaHoSoBanThanAsync(string? maTaiKhoanClaim, CancellationToken cancellationToken = default);
 
         // ── Admin thao tác hồ sơ bất kỳ ─────────────────────────────────
 

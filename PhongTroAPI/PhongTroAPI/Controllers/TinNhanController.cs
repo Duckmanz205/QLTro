@@ -92,6 +92,11 @@ namespace PhongTroAPI.Controllers
             tinNhan.MaTinNhan = await _counterRepo.GetNextSequenceValueAsync("tinnhan_id");
             tinNhan.NgayGui = DateTime.Now;
             tinNhan.DaDoc = false;
+            if (string.IsNullOrWhiteSpace(tinNhan.ConversationKey))
+            {
+                var userId = tinNhan.VaiTroNguoiGui == "User" ? tinNhan.MaNguoiGui : tinNhan.MaNguoiNhan;
+                tinNhan.ConversationKey = $"admin_{tinNhan.MaQuanLy ?? 0}_user_{userId ?? 0}";
+            }
             
             await _tinNhanRepo.CreateAsync(tinNhan);
 

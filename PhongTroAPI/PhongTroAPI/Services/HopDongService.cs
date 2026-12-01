@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -13,6 +13,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using PhongTroAPI.Repositories.Mongo;
+using PhongTroAPI.Repositories.Neo4j;
 
 namespace PhongTroAPI.Services
 {
@@ -25,6 +26,8 @@ namespace PhongTroAPI.Services
         private readonly NguoiQuanLyRepository _quanLyRepo;
         private readonly ChiSoRepository _chiSoRepo;
         private readonly CounterRepository _counterRepo;
+        private readonly SyncService _syncService;
+        private readonly GraphRepository _graphRepo;
 
         public HopDongService(
             HopDongRepository hopDongRepo,
@@ -33,7 +36,9 @@ namespace PhongTroAPI.Services
             KhachThueRepository khachThueRepo,
             NguoiQuanLyRepository quanLyRepo,
             ChiSoRepository chiSoRepo,
-            CounterRepository counterRepo)
+            CounterRepository counterRepo,
+            SyncService syncService,
+            GraphRepository graphRepo)
         {
             _hopDongRepo = hopDongRepo;
             _phongRepo = phongRepo;
@@ -42,6 +47,24 @@ namespace PhongTroAPI.Services
             _quanLyRepo = quanLyRepo;
             _chiSoRepo = chiSoRepo;
             _counterRepo = counterRepo;
+            _syncService = syncService;
+            _graphRepo = graphRepo;
+        }
+
+        private async Task SyncPhongSafeAsync(Phong phong, CoSo? coSo = null)
+        {
+            try
+            {
+                coSo ??= await _coSoRepo.GetByIdAsync(phong.MaCoSo);
+                if (coSo != null)
+                {
+                    await _syncService.SyncPhongToElasticAsync(phong, coSo);
+                }
+            }
+            catch
+            {
+                // Không để lỗi đồng bộ Search ảnh hưởng luồng nghiệp vụ chính
+            }
         }
 
         public async Task<List<HopDongRenderDto>> GetAllHopDongAsync(int? maQuanLy = null)
@@ -108,7 +131,7 @@ namespace PhongTroAPI.Services
                 TienCoc = dto.TienCoc,
                 ChiSoDienCu = dto.ChiSoDienCu,
                 ChiSoNuocCu = dto.ChiSoNuocCu,
-                TrangThai = "Chá» khÃ¡ch kÃ½", 
+                TrangThai = "Chờ khách ký", 
                 NgayTao = DateTime.Now
             };
 
@@ -126,9 +149,9 @@ namespace PhongTroAPI.Services
 
             if (maQuanLy.HasValue && (coSo == null || coSo.MaQuanLy != maQuanLy.Value)) return false;
 
-            if (hopDong.TrangThai == "Äang hiá»‡u lá»±c" || hopDong.TrangThai == "ÄÃ£ kÃ½")
+            if (hopDong.TrangThai == "Đang hiệu lực" || hopDong.TrangThai == "Đã ký")
             {
-                throw new InvalidOperationException("Há»£p Ä‘á»“ng nÃ y Ä‘Ã£ Ä‘Æ°á»£c kÃ½ káº¿t vÃ  Ä‘ang cÃ³ hiá»‡u lá»±c. KhÃ´ng thá»ƒ chá»‰nh sá»­a Ä‘iá»u khoáº£n!");
+                throw new InvalidOperationException("Hợp đồng này đã được ký kết và đang có hiệu lực. Không thể chỉnh sửa điều khoản!");
             }
 
             hopDong.NgayBatDau = dto.NgayBatDau;
@@ -142,7 +165,7 @@ namespace PhongTroAPI.Services
         public async Task<bool> KyHopDongNangCaoAsync(KyHopDongNangCaoDto dto)
         {
             var hopDong = await _hopDongRepo.GetByIdAsync(dto.MaHopDong);
-            if (hopDong == null || hopDong.TrangThai == "Äang hiá»‡u lá»±c") return false;
+            if (hopDong == null || hopDong.TrangThai == "Đang hiệu lực" || hopDong.TrangThai == "Đã ký") return false;
 
             try
             {
@@ -165,15 +188,18 @@ namespace PhongTroAPI.Services
                 };
 
                 hopDong.ChuKy = JsonSerializer.Serialize(signaturePayload); 
-                hopDong.TrangThai = "Äang hiá»‡u lá»±c";
+                hopDong.TrangThai = "Đang hiệu lực";
                 await _hopDongRepo.UpdateAsync(hopDong.MaHopDong, hopDong);
 
                 var phong = await _phongRepo.GetByIdAsync(hopDong.MaPhong);
                 if (phong != null)
                 {
-                    phong.TrangThai = "Äang thuÃª"; 
+                    phong.TrangThai = "Đang thuê"; 
                     await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                    await SyncPhongSafeAsync(phong);
                 }
+
+                await _graphRepo.AddRentRelationAsync(hopDong.MaKhach, hopDong.MaPhong);
 
                 var startMonth = hopDong.NgayBatDau.Month;
                 var startYear = hopDong.NgayBatDau.Year;
@@ -269,7 +295,7 @@ namespace PhongTroAPI.Services
             
             hopDong.LichSuGiaHans.Add(lichSu);
             hopDong.NgayKetThuc = dto.NgayKetThucMoi;
-            hopDong.TrangThai = "Äang hiá»‡u lá»±c";
+            hopDong.TrangThai = "Đang hiệu lực";
             
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
             
@@ -289,7 +315,7 @@ namespace PhongTroAPI.Services
 
             if (maKhach.HasValue && hopDong.MaKhach != maKhach.Value) return false;
 
-            hopDong.TrangThai = "Chá» gia háº¡n";
+            hopDong.TrangThai = "Chờ gia hạn";
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
             return true;
         }
@@ -304,7 +330,7 @@ namespace PhongTroAPI.Services
 
             if (maQuanLy.HasValue && (coSo == null || coSo.MaQuanLy != maQuanLy.Value)) return false;
 
-            hopDong.TrangThai = "QuÃ¡ háº¡n";
+            hopDong.TrangThai = "Quá hạn";
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
             return true;
         }
@@ -315,9 +341,9 @@ namespace PhongTroAPI.Services
             if (hopDong == null) return false;
 
             if (maKhach.HasValue && hopDong.MaKhach != maKhach.Value) return false;
-            if (hopDong.TrangThai != "Äang hiá»‡u lá»±c") return false;
+            if (hopDong.TrangThai != "Đang hiệu lực") return false;
 
-            hopDong.TrangThai = "Chá» káº¿t thÃºc sá»›m";
+            hopDong.TrangThai = "Chờ kết thúc sớm";
             hopDong.LyDoKetThucSom = dto.LyDo;
             hopDong.NgayMuonKetThuc = dto.NgayMuonKetThuc;
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
@@ -333,16 +359,17 @@ namespace PhongTroAPI.Services
             var coSo = phong != null ? await _coSoRepo.GetByIdAsync(phong.MaCoSo) : null;
 
             if (maQuanLy.HasValue && (coSo == null || coSo.MaQuanLy != maQuanLy.Value)) return false;
-            if (hopDong.TrangThai != "Chá» káº¿t thÃºc sá»›m") return false;
+            if (hopDong.TrangThai != "Chờ kết thúc sớm") return false;
 
-            hopDong.TrangThai = "ÄÃ£ káº¿t thÃºc sá»›m";
+            hopDong.TrangThai = "Đã kết thúc sớm";
             hopDong.NgayKetThuc = dto.NgayKetThucThucTe;
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
 
             if (phong != null)
             {
-                phong.TrangThai = "Trá»‘ng";
+                phong.TrangThai = "Trống";
                 await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                await SyncPhongSafeAsync(phong, coSo);
             }
 
             return true;
@@ -357,9 +384,9 @@ namespace PhongTroAPI.Services
             var coSo = phong != null ? await _coSoRepo.GetByIdAsync(phong.MaCoSo) : null;
 
             if (maQuanLy.HasValue && (coSo == null || coSo.MaQuanLy != maQuanLy.Value)) return false;
-            if (hopDong.TrangThai != "Chá» káº¿t thÃºc sá»›m") return false;
+            if (hopDong.TrangThai != "Chờ kết thúc sớm") return false;
 
-            hopDong.TrangThai = "Äang hiá»‡u lá»±c";
+            hopDong.TrangThai = "Đang hiệu lực";
             hopDong.LyDoKetThucSom = null;
             hopDong.NgayMuonKetThuc = null;
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
@@ -376,15 +403,16 @@ namespace PhongTroAPI.Services
 
             if (maQuanLy.HasValue && (coSo == null || coSo.MaQuanLy != maQuanLy.Value)) return false;
 
-            if (hopDong.TrangThai == "Äang hiá»‡u lá»±c" || hopDong.TrangThai == "ÄÃ£ kÃ½")
+            if (hopDong.TrangThai == "Đang hiệu lực" || hopDong.TrangThai == "Đã ký")
             {
-                throw new InvalidOperationException("Há»£p Ä‘á»“ng Ä‘ang cÃ³ hiá»‡u lá»±c phÃ¡p lÃ½, tuyá»‡t Ä‘á»‘i khÃ´ng Ä‘Æ°á»£c xÃ³a.");
+                throw new InvalidOperationException("Hợp đồng đang có hiệu lực pháp lý, tuyệt đối không được xóa.");
             }
 
             if (phong != null)
             {
-                phong.TrangThai = "Trá»‘ng";
+                phong.TrangThai = "Trống";
                 await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                await SyncPhongSafeAsync(phong, coSo);
             }
 
             await _hopDongRepo.DeleteAsync(maHopDong);
@@ -490,62 +518,62 @@ namespace PhongTroAPI.Services
                 double marginRight = 55;
                 double contentWidth = page.Width - marginLeft - marginRight;
 
-                gfx.DrawString("Cá»˜NG HÃ’A XÃƒ Há»˜I CHá»¦ NGHÄ¨A VIá»†T NAM", fontTitleMedium, XBrushes.Black, new XRect(0, y, page.Width, 20), XStringFormats.TopCenter);
+                gfx.DrawString("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", fontTitleMedium, XBrushes.Black, new XRect(0, y, page.Width, 20), XStringFormats.TopCenter);
                 y += 18;
-                gfx.DrawString("Äá»™c láº­p - Tá»± do - Háº¡nh phÃºc", fontTitleSmall, XBrushes.Black, new XRect(0, y, page.Width, 20), XStringFormats.TopCenter);
+                gfx.DrawString("Độc lập - Tự do - Hạnh phúc", fontTitleSmall, XBrushes.Black, new XRect(0, y, page.Width, 20), XStringFormats.TopCenter);
                 y += 12;
                 gfx.DrawLine(XPens.Black, 220, y, 375, y);
                 y += 30;
 
-                gfx.DrawString("Há»¢P Äá»’NG THUÃŠ PHÃ’NG TRá»Œ", fontTitleLarge, XBrushes.Black, new XRect(0, y, page.Width, 25), XStringFormats.TopCenter);
+                gfx.DrawString("HỢP ĐỒNG THUÊ PHÒNG TRỌ", fontTitleLarge, XBrushes.Black, new XRect(0, y, page.Width, 25), XStringFormats.TopCenter);
                 y += 24;
-                gfx.DrawString($"Sá»‘: HD-2026-00{contract.MaHopDong}", fontItalic, XBrushes.Black, new XRect(0, y, page.Width, 20), XStringFormats.TopCenter);
+                gfx.DrawString($"Số: HD-2026-00{contract.MaHopDong}", fontItalic, XBrushes.Black, new XRect(0, y, page.Width, 20), XStringFormats.TopCenter);
                 y += 35;
 
-                string intro = $"- CÄƒn cá»© Bá»™ luáº­t DÃ¢n sá»± nÆ°á»›c Cá»™ng hÃ²a XÃ£ há»™i Chá»§ nghÄ©a Viá»‡t Nam hiá»‡n hÃ nh;\n" +
-                               $"- CÄƒn cá»© vÃ o nhu cáº§u vÃ  thá»a thuáº­n thá»±c táº¿ cá»§a cÃ¡c bÃªn.\n" +
-                               $"HÃ´m nay, ngÃ y {DateTime.Now:dd} thÃ¡ng {DateTime.Now:MM} nÄƒm {DateTime.Now:yyyy}, táº¡i cÆ¡ sá»Ÿ {coSoTen}, chÃºng tÃ´i gá»“m:";
+                string intro = $"- Căn cứ Bộ luật Dân sự nước Cộng hòa Xã hội Chủ nghĩa Việt Nam hiện hành;\n" +
+                               $"- Căn cứ vào nhu cầu và thỏa thuận thực tế của các bên.\n" +
+                               $"Hôm nay, ngày {DateTime.Now:dd} tháng {DateTime.Now:MM} năm {DateTime.Now:yyyy}, tại cơ sở {coSoTen}, chúng tôi gồm:";
                 y = DrawParagraph(gfx, intro, fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y += 10;
 
-                gfx.DrawString("BÃŠN CHO THUÃŠ (BÃŠN A):", fontBold, XBrushes.Black, marginLeft, y);
+                gfx.DrawString("BÊN CHO THUÊ (BÊN A):", fontBold, XBrushes.Black, marginLeft, y);
                 y += 18;
-                y = DrawWrappedText(gfx, $" - Há» vÃ  tÃªn: {quanLyTen}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $" - Sá»‘ Ä‘iá»‡n thoáº¡i: {quanLySdt}      |      Email: {quanLyEmail}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $" - Äáº¡i diá»‡n cÆ¡ sá»Ÿ: {coSoTen}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $" - Äá»‹a chá»‰ cÆ¡ sá»Ÿ: {coSoDiaChi}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Họ và tên: {quanLyTen}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Số điện thoại: {quanLySdt}      |      Email: {quanLyEmail}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Đại diện cơ sở: {coSoTen}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Địa chỉ cơ sở: {coSoDiaChi}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y += 10;
 
-                gfx.DrawString("BÃŠN THUÃŠ (BÃŠN B):", fontBold, XBrushes.Black, marginLeft, y);
+                gfx.DrawString("BÊN THUÊ (BÊN B):", fontBold, XBrushes.Black, marginLeft, y);
                 y += 18;
-                y = DrawWrappedText(gfx, $" - Há» vÃ  tÃªn: {khachTen}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $" - Sá»‘ Ä‘iá»‡n thoáº¡i: {khachSdt}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $" - Sá»‘ CMND/CCCD: {khachCccd}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Họ và tên: {khachTen}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Số điện thoại: {khachSdt}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $" - Số CMND/CCCD: {khachCccd}", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y += 10;
 
-                gfx.DrawString("CÃC ÄIá»€U KHOáº¢N THá»ŽA THUáº¬N CHUNG:", fontBold, XBrushes.Black, marginLeft, y);
+                gfx.DrawString("CÁC ĐIỀU KHOẢN THỎA THUẬN CHUNG:", fontBold, XBrushes.Black, marginLeft, y);
                 y += 18;
-                y = DrawWrappedText(gfx, $"Äiá»u 1. BÃªn A Ä‘á»“ng Ã½ cho BÃªn B thuÃª phÃ²ng sá»‘ {phongSo} thuá»™c cÆ¡ sá»Ÿ {coSoTen} táº¡i Ä‘á»‹a chá»‰ {coSoDiaChi}.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $"Äiá»u 2. Thá»i háº¡n thuÃª phÃ²ng lÃ  tá»« ngÃ y {contract.NgayBatDau:dd/MM/yyyy} Ä‘áº¿n ngÃ y {contract.NgayKetThuc:dd/MM/yyyy}.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $"Äiá»u 3. GiÃ¡ thuÃª phÃ²ng lÃ : {FormatCurrency(phong?.GiaThue)} VNÄ/thÃ¡ng (ChÆ°a bao gá»“m chi phÃ­ dá»‹ch vá»¥ khÃ¡c).", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $"Äiá»u 4. Tiá»n Ä‘áº·t cá»c thuÃª phÃ²ng lÃ : {FormatCurrency(contract.TienCoc)} VNÄ. Khoáº£n tiá»n cá»c nÃ y dÃ¹ng Ä‘á»ƒ báº£o Ä‘áº£m BÃªn B thá»±c hiá»‡n Ä‘áº§y Ä‘á»§ nghÄ©a vá»¥ cá»§a há»£p Ä‘á»“ng.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $"Äiá»u 5. Chá»‰ sá»‘ Ä‘iá»‡n cÅ© khi bÃ n giao: {contract.ChiSoDienCu ?? 0} kWh. Chá»‰ sá»‘ nÆ°á»›c cÅ© khi bÃ n giao: {contract.ChiSoNuocCu ?? 0} m3.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $"Äiá»u 6. Hai bÃªn cam káº¿t thá»±c hiá»‡n nghiÃªm tÃºc cÃ¡c Ä‘iá»u khoáº£n thá»a thuáº­n nÃªu trÃªn vÃ  tuÃ¢n thá»§ ná»™i quy phÃ²ng trá».", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 1. Bên A đồng ý cho Bên B thuê phòng số {phongSo} thuộc cơ sở {coSoTen} tại địa chỉ {coSoDiaChi}.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 2. Thời hạn thuê phòng là từ ngày {contract.NgayBatDau:dd/MM/yyyy} đến ngày {contract.NgayKetThuc:dd/MM/yyyy}.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 3. Giá thuê phòng là: {FormatCurrency(phong?.GiaThue)} VNĐ/tháng (Chưa bao gồm chi phí dịch vụ khác).", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 4. Tiền đặt cọc thuê phòng là: {FormatCurrency(contract.TienCoc)} VNĐ. Khoản tiền cọc này dùng để bảo đảm Bên B thực hiện đầy đủ nghĩa vụ của hợp đồng.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 5. Chỉ số điện cũ khi bàn giao: {contract.ChiSoDienCu ?? 0} kWh. Chỉ số nước cũ khi bàn giao: {contract.ChiSoNuocCu ?? 0} m3.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 6. Hai bên cam kết thực hiện nghiêm túc các điều khoản thỏa thuận nêu trên và tuân thủ nội quy phòng trọ.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y += 25;
 
-                gfx.DrawString("Äáº¡i diá»‡n hai bÃªn kÃ½ vÃ  ghi rÃµ há» tÃªn Ä‘á»ƒ xÃ¡c nháº­n:", fontItalic, XBrushes.Black, marginLeft, y);
+                gfx.DrawString("Đại diện hai bên ký và ghi rõ họ tên để xác nhận:", fontItalic, XBrushes.Black, marginLeft, y);
                 y += 25;
 
                 double colWidth = 220;
                 double colLeftX = marginLeft;
                 double colRightX = marginLeft + contentWidth - colWidth;
 
-                gfx.DrawString("Äáº I DIá»†N BÃŠN A (BÃŠN CHO THUÃŠ)", fontBold, XBrushes.Black, new XRect(colLeftX, y, colWidth, 20), XStringFormats.TopCenter);
-                gfx.DrawString("(KÃ½, ghi rÃµ há» tÃªn)", fontItalic, XBrushes.Black, new XRect(colLeftX, y + 16, colWidth, 20), XStringFormats.TopCenter);
+                gfx.DrawString("ĐẠI DIỆN BÊN A (BÊN CHO THUÊ)", fontBold, XBrushes.Black, new XRect(colLeftX, y, colWidth, 20), XStringFormats.TopCenter);
+                gfx.DrawString("(Ký, ghi rõ họ tên)", fontItalic, XBrushes.Black, new XRect(colLeftX, y + 16, colWidth, 20), XStringFormats.TopCenter);
                 gfx.DrawString(quanLyTen, fontBold, XBrushes.Black, new XRect(colLeftX, y + 105, colWidth, 20), XStringFormats.TopCenter);
 
-                gfx.DrawString("Äáº I DIá»†N BÃŠN B (BÃŠN THUÃŠ)", fontBold, XBrushes.Black, new XRect(colRightX, y, colWidth, 20), XStringFormats.TopCenter);
-                gfx.DrawString("(KÃ½, ghi rÃµ há» tÃªn)", fontItalic, XBrushes.Black, new XRect(colRightX, y + 16, colWidth, 20), XStringFormats.TopCenter);
+                gfx.DrawString("ĐẠI DIỆN BÊN B (BÊN THUÊ)", fontBold, XBrushes.Black, new XRect(colRightX, y, colWidth, 20), XStringFormats.TopCenter);
+                gfx.DrawString("(Ký, ghi rõ họ tên)", fontItalic, XBrushes.Black, new XRect(colRightX, y + 16, colWidth, 20), XStringFormats.TopCenter);
 
                 if (signatureImage != null)
                 {

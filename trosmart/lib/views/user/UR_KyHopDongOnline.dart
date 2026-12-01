@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../shared/app_theme.dart';
 import '../../shared/api_constants.dart';
+import '../../shared/upload_helper.dart';
 import '../../logic/auth/auth_service.dart';
 
 class UrKyHopDongOnline extends StatefulWidget {
@@ -134,39 +134,23 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
     setState(() => _isUploadingCccd = true);
 
     try {
-      final file = File(pickedFile.path);
-      final uri = Uri.parse('${ApiConstants.baseUrl}/HopDong/upload-file');
-      final request = http.MultipartRequest('POST', uri);
+      final publicUrl = await uploadPickedImage(
+        endpointPath: '/HopDong/upload-file',
+        pickedFile: pickedFile,
+      );
 
-      final token = await AuthService().getToken();
-      if (token != null) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
+      setState(() {
+        _cccdPublicUrl = publicUrl;
+      });
 
-      request.files.add(await http.MultipartFile.fromPath('file', file.path));
-
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final publicUrl = data['url'] as String;
-
-        setState(() {
-          _cccdPublicUrl = publicUrl;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Tải ảnh CCCD lên thành công!'),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } else {
-        throw Exception('Lỗi upload CCCD (${response.statusCode})');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tải ảnh CCCD lên thành công!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (e) {
       debugPrint("Lỗi upload CCCD lên Backend: $e");

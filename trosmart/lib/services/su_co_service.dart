@@ -87,4 +87,47 @@ class SuCoService {
       throw Exception('Lỗi kết nối server: $e');
     }
   }
+
+  // Cập nhật nội dung báo cáo sự cố (User)
+  Future<bool> updateSuCo(
+    int id, {
+    required String tieuDe,
+    String? moTa,
+    String? hinhAnh,
+  }) async {
+    final url = Uri.parse('${ApiConstants.baseUrl}/SuCo/$id');
+    try {
+      final token = await _authService.getToken();
+      final response = await http.put(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+        body: json.encode({
+          'tieuDe': tieuDe,
+          'moTa': moTa,
+          'hinhAnh': hinhAnh,
+        }),
+      );
+      return response.statusCode == 200 || response.statusCode == 204;
+    } catch (e) {
+      throw Exception('Lỗi kết nối server: $e');
+    }
+  }
+
+  // Xóa báo cáo sự cố (User)
+  Future<bool> deleteSuCo(int id) async {
+    final url = Uri.parse('${ApiConstants.baseUrl}/SuCo/$id');
+    try {
+      final token = await _authService.getToken();
+      final response = await http.delete(
+        url,
+        headers: token != null ? {'Authorization': 'Bearer $token'} : null,
+      );
+      return response.statusCode == 204 || response.statusCode == 200;
+    } catch (e) {
+      throw Exception('Lỗi kết nối server: $e');
+    }
+  }
 }

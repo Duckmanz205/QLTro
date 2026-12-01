@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.Entities;
 using PhongTroAPI.Repositories.Mongo;
 using PhongTroAPI.Repositories.Redis;
@@ -91,10 +91,30 @@ namespace PhongTroAPI.Controllers
         {
             suCo.MaSuCo = await _counterRepo.GetNextSequenceValueAsync("suco_id");
             suCo.NgayBao = DateTime.Now;
-            suCo.TrangThai = "Chá» xá»­ lÃ½";
+            suCo.TrangThai = "Chờ xử lý";
             
             await _suCoRepo.CreateAsync(suCo);
             return CreatedAtAction("GetSuCo", new { id = suCo.MaSuCo }, suCo);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateSuCo(int id, [FromBody] SuCoUpdateDto dto)
+        {
+            var suCo = await _suCoRepo.GetByIdAsync(id);
+            if (suCo == null) return NotFound("Không tìm thấy báo cáo sự cố");
+
+            if (string.IsNullOrWhiteSpace(dto.TieuDe))
+                return BadRequest("Tiêu đề sự cố không được để trống");
+
+            if (!string.Equals(suCo.TrangThai, "Chờ xử lý", StringComparison.OrdinalIgnoreCase))
+                return BadRequest("Chỉ có thể chỉnh sửa báo cáo khi đang ở trạng thái Chờ xử lý");
+
+            suCo.TieuDe = dto.TieuDe.Trim();
+            suCo.MoTa = dto.MoTa?.Trim();
+            suCo.HinhAnh = dto.HinhAnh;
+
+            await _suCoRepo.UpdateAsync(id, suCo);
+            return Ok(suCo);
         }
 
         [HttpPut("{id}/status")]
@@ -104,7 +124,7 @@ namespace PhongTroAPI.Controllers
             if (suCo == null) return NotFound();
 
             suCo.TrangThai = trangThai;
-            if (trangThai == "ÄÃ£ hoÃ n thÃ nh")
+            if (trangThai == "Đã hoàn thành")
             {
                 suCo.NgayXuLy = DateTime.Now;
             }
@@ -115,8 +135,8 @@ namespace PhongTroAPI.Controllers
             var thongBao = new ThongBao
             {
                 MaKhach = suCo.MaKhach,
-                TieuDe = $"Cáº­p nháº­t sá»± cá»‘: {suCo.TieuDe}",
-                NoiDung = $"Sá»± cá»‘ '{suCo.TieuDe}' cá»§a báº¡n Ä‘Ã£ Ä‘Æ°á»£c Admin chuyá»ƒn sang tráº¡ng thÃ¡i: {trangThai}.",
+                TieuDe = $"Cập nhật sự cố: {suCo.TieuDe}",
+                NoiDung = $"Sự cố '{suCo.TieuDe}' của bạn đã được Admin chuyển sang trạng thái: {trangThai}.",
                 NgayGui = DateTime.Now,
                 DaDoc = false,
             };
@@ -128,7 +148,7 @@ namespace PhongTroAPI.Controllers
         [HttpPost("upload-image")]
         public async Task<IActionResult> UploadImage(IFormFile file)
         {
-            if (file == null || file.Length == 0) return BadRequest("File áº£nh khÃ´ng há»£p lá»‡");
+            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "su_co");
             Directory.CreateDirectory(folder);
@@ -155,5 +175,12 @@ namespace PhongTroAPI.Controllers
             await _suCoRepo.DeleteAsync(id);
             return NoContent();
         }
+    }
+
+    public class SuCoUpdateDto
+    {
+        public string TieuDe { get; set; } = string.Empty;
+        public string? MoTa { get; set; }
+        public string? HinhAnh { get; set; }
     }
 }

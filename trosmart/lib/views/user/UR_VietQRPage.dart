@@ -1,14 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import '../../shared/api_constants.dart';
-import '../../logic/auth/auth_service.dart';
+import '../../shared/upload_helper.dart';
 import '../../models/admin/invoice_model.dart';
 import '../../shared/app_theme.dart';
 import '../../logic/user/user_payment_controller.dart';
@@ -27,10 +25,26 @@ class _UrVietQRPageState extends State<UrVietQRPage> {
   bool _isPaidMocked = false;
   bool _isUploading = false;
   String? _uploadedImagePath;
+  late Future<http.Response> _qrFuture;
 
-  String get _bankId => widget.invoice.maBin ?? '970415';
-  String get _accountNo => widget.invoice.soTaiKhoan ?? '102876543210';
-  String get _accountName => widget.invoice.tenTaiKhoan ?? 'TROSMART ACADEMY';
+  @override
+  void initState() {
+    super.initState();
+    _qrFuture = http.get(Uri.parse(_vietQRUrl));
+  }
+
+  String get _bankId =>
+      (widget.invoice.maBin?.trim().isNotEmpty == true)
+          ? widget.invoice.maBin!.trim()
+          : '970415';
+  String get _accountNo =>
+      (widget.invoice.soTaiKhoan?.trim().isNotEmpty == true)
+          ? widget.invoice.soTaiKhoan!.trim()
+          : '102876543210';
+  String get _accountName =>
+      (widget.invoice.tenTaiKhoan?.trim().isNotEmpty == true)
+          ? widget.invoice.tenTaiKhoan!.trim()
+          : 'TROSMART ACADEMY';
 
   String get _vietQRUrl {
     final amount = widget.invoice.tongTien.toInt();
@@ -39,6 +53,84 @@ class _UrVietQRPageState extends State<UrVietQRPage> {
     );
     final accountNameEncoded = Uri.encodeComponent(_accountName);
     return 'https://img.vietqr.io/image/$_bankId-$_accountNo-compact2.png?amount=$amount&addInfo=$addInfo&accountName=$accountNameEncoded';
+  }
+
+  Widget _buildQrErrorBox() {
+    return Container(
+      width: 220,
+      height: 220,
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            LucideIcons.wifiOff,
+            color: Colors.grey,
+            size: 40,
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Không thể tải mã QR',
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _qrFuture = http.get(Uri.parse(_vietQRUrl));
+              });
+            },
+            icon: const Icon(Icons.refresh, size: 16),
+            label: const Text('Thử lại', style: TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVietQRImage() {
+    return FutureBuilder<http.Response>(
+      future: _qrFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(
+            width: 220,
+            height: 220,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError ||
+            !snapshot.hasData ||
+            snapshot.data!.statusCode != 200) {
+          return _buildQrErrorBox();
+        }
+        final response = snapshot.data!;
+        final contentType =
+            (response.headers['content-type'] ?? '').toLowerCase();
+        final bodyText = response.body.trimLeft();
+        if (contentType.contains('svg') || bodyText.startsWith('<svg')) {
+          return SvgPicture.string(
+            response.body,
+            width: 220,
+            height: 220,
+            fit: BoxFit.contain,
+          );
+        }
+        return Image.memory(
+          response.bodyBytes,
+          width: 220,
+          height: 220,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => _buildQrErrorBox(),
+        );
+      },
+    );
   }
 
   String formatCurrency(double amount) {
@@ -69,38 +161,23 @@ class _UrVietQRPageState extends State<UrVietQRPage> {
     setState(() => _isUploading = true);
 
     try {
-      final file = File(pickedFile.path);
-      final uri = Uri.parse('${ApiConstants.baseUrl}/Invoice/${widget.invoice.maHoaDon}/proof');
-      final request = http.MultipartRequest('POST', uri);
+      final publicUrl = await uploadPickedImage(
+        endpointPath: '/Invoice/${widget.invoice.maHoaDon}/proof',
+        pickedFile: pickedFile,
+      );
 
-      final token = await AuthService().getToken();
-      if (token != null) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
+      setState(() {
+        _uploadedImagePath = publicUrl;
+      });
 
-      request.files.add(await http.MultipartFile.fromPath('file', file.path));
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final publicUrl = data['url'] as String;
-
-        setState(() {
-          _uploadedImagePath = publicUrl;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã tải lên minh chứng thanh toán thành công!'),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } else {
-        throw Exception('Lỗi tải ảnh lên máy chủ (${response.statusCode})');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đã tải lên minh chứng thanh toán thành công!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (e) {
       debugPrint("Upload Error: $e");
@@ -256,55 +333,7 @@ class _UrVietQRPageState extends State<UrVietQRPage> {
                     child: Container(
                       color: Colors.white,
                       padding: const EdgeInsets.all(12),
-                      child: Image.network(
-                        _vietQRUrl,
-                        width: 220,
-                        height: 220,
-                        fit: BoxFit.contain,
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return SizedBox(
-                            width: 220,
-                            height: 220,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                value: progress.expectedTotalBytes != null
-                                    ? progress.cumulativeBytesLoaded /
-                                          progress.expectedTotalBytes!
-                                    : null,
-                              ),
-                            ),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            width: 220,
-                            height: 220,
-                            decoration: BoxDecoration(
-                              color: Colors.grey[100],
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  LucideIcons.wifiOff,
-                                  color: Colors.grey,
-                                  size: 40,
-                                ),
-                                SizedBox(height: 12),
-                                Text(
-                                  'Không thể tải mã QR',
-                                  style: TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
+                      child: _buildVietQRImage(),
                     ),
                   ),
 

@@ -25,6 +25,8 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   // 1. Quản lý bằng Tên Trang
   String _activePage = AppPages.home;
 
@@ -48,7 +50,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     setState(() {
       _activePage = pageName;
     });
-    if (Navigator.canPop(context)) {
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       Navigator.pop(context);
     }
   }
@@ -69,47 +71,71 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ChangeNotifierProvider(create: (_) => UserContractController()),
         ChangeNotifierProvider(create: (_) => UserPaymentController()),
       ],
-      child: Builder(
-        builder: (context) {
-          return Scaffold(
-            appBar: UserAppBar(), // Hiển thị tiêu đề động
-            drawer: AppSidebar(
-              activePage: _activePage, 
-              onPageSelected: _navigateTo,
-            ),
-            body: IndexedStack(
-              index: _pageOrder.indexOf(_activePage), // Tự động tìm số thứ tự dựa trên tên
-              children: [
-                const UserHomeScreen(),                       // 0
-                const PaymentDetailsScreen(),                 // 1
-                const UrDanhSachChat(),                           // 2
-                const UrHopDong(),                            // 3
-                const RoomSearchView(),                       // 4
-                const IssueReportingScreen(),                 // 5
-                UrThongBao(onNavigateToPayment: () => _navigateTo(AppPages.payment)), // 6
-                const UrOGhep(),                              // 7
-                const HistoryStatsScreen(),                   // 8
-                const UserProfileScreen(),                    // 9
-              ],
-            ),
-            bottomNavigationBar: BottomNavigationBar(
-              currentIndex: _getBottomNavIndex(),
-              onTap: (index) {
-                // Ánh xạ từ số bấm ở dưới ra Tên trang tương ứng
-                final bottomPages = [AppPages.home, AppPages.payment, AppPages.chat, AppPages.profileDetail];
-                _navigateTo(bottomPages[index]);
-              },
-              type: BottomNavigationBarType.fixed,
-              selectedItemColor: Colors.purple,
-              items: const [
-                BottomNavigationBarItem(icon: Icon(LucideIcons.home), label: 'TRANG CHỦ'),
-                BottomNavigationBarItem(icon: Icon(LucideIcons.creditCard), label: 'THANH TOÁN'),
-                BottomNavigationBarItem(icon: Icon(LucideIcons.messageCircle), label: 'CHAT'),
-                BottomNavigationBarItem(icon: Icon(LucideIcons.user), label: 'HỒ SƠ'),
-              ],
-            ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isDesktop = constraints.maxWidth >= 900;
+          final pageStack = IndexedStack(
+            index: _pageOrder.indexOf(_activePage), // Tự động tìm số thứ tự dựa trên tên
+            children: [
+              const UserHomeScreen(),                       // 0
+              const PaymentDetailsScreen(),                 // 1
+              const UrDanhSachChat(),                       // 2
+              const UrHopDong(),                            // 3
+              const RoomSearchView(),                       // 4
+              const IssueReportingScreen(),                 // 5
+              UrThongBao(onNavigateToPayment: () => _navigateTo(AppPages.payment)), // 6
+              const UrOGhep(),                              // 7
+              const HistoryStatsScreen(),                   // 8
+              const UserProfileScreen(),                    // 9
+            ],
           );
-        }
+
+          return Scaffold(
+            key: _scaffoldKey,
+            appBar: UserAppBar(showMenuButton: !isDesktop),
+            drawer: isDesktop
+                ? null
+                : AppSidebar(
+                    activePage: _activePage,
+                    onPageSelected: _navigateTo,
+                  ),
+            body: isDesktop
+                ? Row(
+                    children: [
+                      AppSidebar(
+                        activePage: _activePage,
+                        onPageSelected: _navigateTo,
+                        isPermanent: true,
+                      ),
+                      Expanded(child: pageStack),
+                    ],
+                  )
+                : pageStack,
+            bottomNavigationBar: isDesktop
+                ? null
+                : BottomNavigationBar(
+                    currentIndex: _getBottomNavIndex(),
+                    onTap: (index) {
+                      // Ánh xạ từ số bấm ở dưới ra Tên trang tương ứng
+                      final bottomPages = [
+                        AppPages.home,
+                        AppPages.payment,
+                        AppPages.chat,
+                        AppPages.profileDetail,
+                      ];
+                      _navigateTo(bottomPages[index]);
+                    },
+                    type: BottomNavigationBarType.fixed,
+                    selectedItemColor: Colors.purple,
+                    items: const [
+                      BottomNavigationBarItem(icon: Icon(LucideIcons.home), label: 'TRANG CHỦ'),
+                      BottomNavigationBarItem(icon: Icon(LucideIcons.creditCard), label: 'THANH TOÁN'),
+                      BottomNavigationBarItem(icon: Icon(LucideIcons.messageCircle), label: 'CHAT'),
+                      BottomNavigationBarItem(icon: Icon(LucideIcons.user), label: 'HỒ SƠ'),
+                    ],
+                  ),
+          );
+        },
       ),
     );
   }

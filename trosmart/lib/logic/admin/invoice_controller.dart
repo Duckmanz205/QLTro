@@ -81,6 +81,7 @@ class InvoiceController extends ChangeNotifier {
   int get selectedYear => _selectedYear;
 
   // Form State
+  int? selectedCoSoId;
   int? selectedRoomId;
   double soDienCu = 0;
   double soDienMoi = 0;
@@ -113,6 +114,65 @@ class InvoiceController extends ChangeNotifier {
     phuPhi;
 
   List<Map<String, dynamic>> availableRooms = [];
+
+  List<Map<String, dynamic>> get availableCoSos {
+    final Map<int, String> seen = {};
+    for (final room in availableRooms) {
+      final maCoSo = room['maCoSo'];
+      final tenCoSo = (room['tenCoSo'] ?? '').toString().trim();
+      if (maCoSo is int && !seen.containsKey(maCoSo)) {
+        seen[maCoSo] = tenCoSo.isNotEmpty ? tenCoSo : 'Cơ sở #$maCoSo';
+      }
+    }
+    return seen.entries
+        .map((e) => <String, dynamic>{'id': e.key, 'name': e.value})
+        .toList();
+  }
+
+  List<Map<String, dynamic>> get filteredRoomsForForm {
+    if (selectedCoSoId == null) return availableRooms;
+    return availableRooms
+        .where((r) => r['maCoSo'] == selectedCoSoId)
+        .toList();
+  }
+
+  String get selectedCoSoName {
+    if (selectedRoomId != null) {
+      final room = availableRooms.firstWhere(
+        (r) => r['id'] == selectedRoomId,
+        orElse: () => <String, dynamic>{},
+      );
+      final tenCoSo = (room['tenCoSo'] ?? '').toString().trim();
+      if (tenCoSo.isNotEmpty) return tenCoSo;
+    }
+    if (selectedCoSoId != null) {
+      final coSo = availableCoSos.firstWhere(
+        (c) => c['id'] == selectedCoSoId,
+        orElse: () => <String, dynamic>{},
+      );
+      final name = (coSo['name'] ?? '').toString().trim();
+      if (name.isNotEmpty) return name;
+    }
+    return 'Tất cả cơ sở';
+  }
+
+  void selectCoSo(int? coSoId) {
+    selectedCoSoId = coSoId;
+    if (selectedRoomId != null) {
+      final stillValid = filteredRoomsForForm.any((r) => r['id'] == selectedRoomId);
+      if (!stillValid) {
+        selectedRoomId = null;
+        tienPhong = 0;
+        soDienCu = 0;
+        soNuocCu = 0;
+        soDienMoi = 0;
+        soNuocMoi = 0;
+        isDienMoiEntered = false;
+        isNuocMoiEntered = false;
+      }
+    }
+    notifyListeners();
+  }
 
   // === THỐNG KÊ TÍNH TOÁN TỪ DANH SÁCH HÓA ĐƠN ===
   double get totalDaThu {
@@ -171,6 +231,9 @@ class InvoiceController extends ChangeNotifier {
   Future<void> selectRoom(int roomId) async {
     selectedRoomId = roomId;
     final room = availableRooms.firstWhere((r) => r['id'] == roomId);
+    if (selectedCoSoId == null && room['maCoSo'] is int) {
+      selectedCoSoId = room['maCoSo'] as int;
+    }
     tienPhong = room['tienPhong'] ?? 0.0;
     
     // Set default initial values first
