@@ -50,7 +50,7 @@ class ManagerBankInfo {
       maQuanLy: json['maQuanLy'] as int,
       hoTen: json['hoTen'] as String? ?? '',
       soTaiKhoan: json['soTaiKhoan'] as String? ?? '',
-      tenTaiKhoan: json['tenTaiKhoan'] as String? ?? '',
+      tenTaiKhoan: (json['chuTaiKhoan'] ?? json['tenTaiKhoan']) as String? ?? '',
       maNganHang: json['maNganHang'] as int?,
       tenNganHang: json['tenNganHang'] as String? ?? '',
       tenVietTat: json['tenVietTat'] as String? ?? '',
@@ -104,7 +104,7 @@ class ManagerBankService {
         '/Manager/$managerId/bank-info',
         data: {
           'soTaiKhoan': soTaiKhoan,
-          'tenTaiKhoan': tenTaiKhoan,
+          'chuTaiKhoan': tenTaiKhoan,
           'maNganHang': maNganHang,
         },
       );

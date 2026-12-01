@@ -1,15 +1,13 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../shared/api_constants.dart';
 
 class ForgotPasswordService {
-  // ─── Cùng base URL với AuthService ───
-  static const String _baseUrl = 'http://10.0.2.2:5137';
-
   // ────────────────────────────────────────
   // BƯỚC 1: Xác minh tài khoản bằng TenDangNhap + SDT
   // ────────────────────────────────────────
   Future<void> xacMinhTaiKhoan(String tenDangNhap, String sDT) async {
-    final url = Uri.parse('$_baseUrl/api/forgotpassword/xac-minh');
+    final url = Uri.parse('${ApiConstants.baseUrl}/forgotpassword/xac-minh');
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},
@@ -31,7 +29,7 @@ class ForgotPasswordService {
   // BƯỚC 2: Đặt lại mật khẩu mới
   // ────────────────────────────────────────
   Future<void> datLaiMatKhau(String tenDangNhap, String matKhauMoi) async {
-    final url = Uri.parse('$_baseUrl/api/forgotpassword/dat-lai');
+    final url = Uri.parse('${ApiConstants.baseUrl}/forgotpassword/dat-lai');
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},

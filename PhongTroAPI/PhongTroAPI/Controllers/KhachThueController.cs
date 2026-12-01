@@ -17,17 +17,23 @@ namespace PhongTroAPI.Controllers
         private readonly HopDongRepository _hopDongRepo;
         private readonly PhongRepository _phongRepo;
         private readonly CoSoRepository _coSoRepo;
+        private readonly CounterRepository _counterRepo;
+        private readonly TaiKhoanRepository _taiKhoanRepo;
 
         public KhachThueController(
             KhachThueRepository khachThueRepo,
             HopDongRepository hopDongRepo,
             PhongRepository phongRepo,
-            CoSoRepository coSoRepo)
+            CoSoRepository coSoRepo,
+            CounterRepository counterRepo,
+            TaiKhoanRepository taiKhoanRepo)
         {
             _khachThueRepo = khachThueRepo;
             _hopDongRepo = hopDongRepo;
             _phongRepo = phongRepo;
             _coSoRepo = coSoRepo;
+            _counterRepo = counterRepo;
+            _taiKhoanRepo = taiKhoanRepo;
         }
 
         // GET: api/KhachThue
@@ -92,9 +98,64 @@ namespace PhongTroAPI.Controllers
             existingKhach.Email = khachThue.Email;
             existingKhach.Cccd = khachThue.Cccd;
             existingKhach.GioiTinh = khachThue.GioiTinh;
+            existingKhach.NgaySinh = khachThue.NgaySinh;
             existingKhach.DiaChiThuongTru = khachThue.DiaChiThuongTru;
+            existingKhach.NgayCapCccd = khachThue.NgayCapCccd;
+            existingKhach.NoiCapCccd = khachThue.NoiCapCccd;
+            existingKhach.TrangThai = khachThue.TrangThai ?? existingKhach.TrangThai;
 
             await _khachThueRepo.UpdateAsync(id, existingKhach);
+
+            return NoContent();
+        }
+
+        // POST: api/KhachThue
+        [HttpPost]
+        public async Task<ActionResult<KhachThue>> CreateKhachThue([FromBody] KhachThue khachThue)
+        {
+            if (string.IsNullOrWhiteSpace(khachThue.HoTen))
+            {
+                return BadRequest(new { message = "Họ tên khách thuê không được để trống." });
+            }
+
+            khachThue.MaKhach = await _counterRepo.GetNextSequenceValueAsync("khachthue_id");
+            khachThue.HoTen = khachThue.HoTen.Trim();
+            khachThue.TrangThai ??= "Hoạt động";
+
+            await _khachThueRepo.CreateAsync(khachThue);
+            return CreatedAtAction(nameof(GetKhachThue), new { id = khachThue.MaKhach }, khachThue);
+        }
+
+        // DELETE: api/KhachThue/5
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteKhachThue(int id)
+        {
+            var existingKhach = await _khachThueRepo.GetByIdAsync(id);
+            if (existingKhach == null)
+            {
+                return NotFound(new { message = "Không tìm thấy khách thuê." });
+            }
+
+            var hopDongs = await _hopDongRepo.GetAllAsync();
+            bool hasActiveContract = hopDongs.Any(h =>
+                h.MaKhach == id &&
+                (string.Equals(h.TrangThai, "Đang hiệu lực", System.StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(h.TrangThai, "Đã ký", System.StringComparison.OrdinalIgnoreCase)));
+
+            if (hasActiveContract)
+            {
+                return BadRequest(new { message = "Không thể xóa hồ sơ khách thuê đang có hợp đồng hiệu lực." });
+            }
+
+            await _khachThueRepo.DeleteAsync(id);
+
+            // Gỡ liên kết MaKhach trên tài khoản nếu có
+            var allAccounts = await _taiKhoanRepo.GetAllAsync();
+            foreach (var acc in allAccounts.Where(a => a.MaKhach == id))
+            {
+                acc.MaKhach = null;
+                await _taiKhoanRepo.UpdateAsync(acc.MaTaiKhoan, acc);
+            }
 
             return NoContent();
         }
@@ -103,7 +164,13 @@ namespace PhongTroAPI.Controllers
         {
             var hopDongs = await _hopDongRepo.GetAllAsync();
             var khachHopDongs = hopDongs.Where(h => h.MaKhach == maKhach).ToList();
-            
+
+            // Khách thuê mới chưa có hợp đồng nào -> cho phép quản lý xem/sửa
+            if (khachHopDongs.Count == 0)
+            {
+                return true;
+            }
+
             foreach (var hd in khachHopDongs)
             {
                 var phong = await _phongRepo.GetByIdAsync(hd.MaPhong);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../widgets/common/responsive_auth_wrapper.dart';
 import '../../logic/auth/auth_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -108,9 +109,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 30.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: ResponsiveAuthWrapper(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             const Text(
               "Đặt lại mật khẩu mới 🔑",
               style: TextStyle(
@@ -195,7 +197,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ],
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

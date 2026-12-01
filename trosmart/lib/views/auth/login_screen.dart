@@ -4,6 +4,7 @@ import 'package:trosmart/logic/auth/auth_service.dart';
 import 'package:trosmart/views/admin/navigation_screen_admin.dart';
 import 'package:trosmart/views/user/navigation_screen.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../widgets/common/responsive_auth_wrapper.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -93,11 +94,13 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F7FB),
       body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            Padding(
+        child: ResponsiveAuthWrapper(
+          wrapInCardOnDesktop: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(),
+              Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 24.0,
                 vertical: 20.0,
@@ -302,7 +305,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -81,7 +81,7 @@ class UserContractController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadContractFlow() async {
+  Future<void> loadContractFlow({int? preferredMaHopDong}) async {
     _isLoading = true;
     _maHopDong = 0;
     _contract = null;
@@ -136,6 +136,16 @@ class UserContractController extends ChangeNotifier {
           });
 
           _selectedIndex = 0;
+          if (preferredMaHopDong != null && preferredMaHopDong > 0) {
+            final idx = _myContracts.indexWhere((hd) {
+              final id = int.tryParse(
+                    (hd['MaHopDong'] ?? hd['maHopDong'] ?? 0).toString(),
+                  ) ??
+                  0;
+              return id == preferredMaHopDong;
+            });
+            if (idx >= 0) _selectedIndex = idx;
+          }
           final selected = _myContracts[_selectedIndex];
           var rawMaHopDong = selected['MaHopDong'] ?? selected['maHopDong'] ?? 0;
           _maHopDong = int.tryParse(rawMaHopDong.toString()) ?? 0;

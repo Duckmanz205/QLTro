@@ -90,5 +90,34 @@ flutter run
 ---
 
 ## 📋 Thông Tin Bổ Sung
+
 - **API Swagger Documentation:** Có thể truy cập thông qua `http://localhost:5137/swagger/index.html` khi backend đang chạy.
-- **Tài khoản mặc định (Test):** Sử dụng các tài khoản có trong DB (đã được migrate từ data SQL) để kiểm thử luồng admin và user.
+- **Cẩm nang kiểm tra 4 CSDL NoSQL:** Xem chi tiết hướng dẫn kết nối Desktop GUI (MongoDB Compass, Redis Insight, Neo4j Browser, Elasticvue) tại [HUONG_DAN_KIEM_TRA_DATABASE_DESKTOP.md](./HUONG_DAN_KIEM_TRA_DATABASE_DESKTOP.md).
+
+---
+
+## 🔑 Danh Sách Tài Khoản Kiểm Thử Thực Tế (Test Accounts)
+
+Dưới đây là các tài khoản thực tế được tích hợp sẵn trong bộ dữ liệu Seed (`SeedData/Data/TaiKhoan.json`) sẵn sàng để kiểm thử ngay lập tức trên App Flutter hoặc Swagger API:
+
+| Tên Đăng Nhập | Mật Khẩu | Vai Trò (Role) | Người Đại Diện / Thông Tin | Quyền Hạn & Mục Đích Kiểm Thử |
+| :--- | :--- | :--- | :--- | :--- |
+| **`admin`** | `123456` | **Admin / Quản lý** | Nguyễn Văn A<br>*(SĐT: 0900000001, Email: a@gmail.com)* | • Truy cập giao diện Quản Trị / Chủ Trọ (`AdminNavigationScreen`).<br>• Quản lý danh sách Cơ sở & Phòng trọ.<br>• Quản lý Hợp đồng thuê, lập Hóa đơn tiền phòng.<br>• Nhập chỉ số điện nước, xử lý Sự cố.<br>• Xem bảng thống kê doanh thu tốc độ cao (Elasticsearch Analytics). |
+| **`khach1`** | `123456` | **Khách Thuê** | Nguyễn Văn An<br>*(CCCD: 079099001122, SĐT: 0901234567)* | • Truy cập giao diện Người Thuê (`MainNavigationScreen`).<br>• Tìm kiếm phòng thông minh bằng Full-text search (Elasticsearch).<br>• Xem chi tiết phòng (Tự động ghi nhận đồ thị tương tác Neo4j `[:XEM]`).<br>• Xem danh sách phòng được AI gợi ý dựa trên hành vi (Neo4j Graph Recommendation).<br>• Đặt lịch hẹn xem phòng, gửi yêu cầu ở ghép. |
+| **`khach2`** | `123456` | **Khách Thuê** | Trần Thị Bích<br>*(CCCD: 079099001133, SĐT: 0912345678)* | • Tài khoản người thuê thứ 2.<br>• Kiểm thử kịch bản tương tác giữa nhiều người dùng (Collaborative filtering trên Neo4j, gửi tin nhắn, ghép phòng). |
+
+> [!NOTE]
+> Bạn cũng có thể đăng ký thêm tài khoản mới bất kỳ lúc nào trực tiếp trên màn hình **Đăng ký** của ứng dụng TroSmart hoặc thông qua API `POST /api/auth/register`.
+
+---
+
+## 🖥️ Giám Sát CSDL NoSQL Qua Ứng Dụng Desktop
+
+Khi khởi chạy hệ thống bằng lệnh `docker-compose up -d`, bạn có thể kiểm tra trực quan dữ liệu được cập nhật trong từng cơ sở dữ liệu qua các công cụ Desktop sau:
+
+1. **MongoDB** (`port 27017`): Sử dụng **MongoDB Compass** để xem các collections nghiệp vụ (`TaiKhoan`, `Phong`, `KhachThue`, `HopDongThue`...).
+2. **Redis** (`port 6379`): Sử dụng **Redis Insight** để kiểm tra Key `session:{token}` (TTL 7 ngày) được tạo tự động khi người dùng đăng nhập.
+3. **Neo4j** (`port 7474 / 7687`): Truy cập **Neo4j Browser** tại `http://localhost:7474` (tài khoản `neo4j` / `adminpassword`) để xem biểu đồ đồ thị quan hệ `[:XEM]` và `[:THUE]`.
+4. **Elasticsearch** (`port 9200`): Sử dụng **Elasticvue** để xem các index `phong_search`, `hoa_don_analytics` và kiểm tra tính năng tìm kiếm toàn văn.
+
+👉 **Xem hướng dẫn chi tiết từng bước tại:** [HUONG_DAN_KIEM_TRA_DATABASE_DESKTOP.md](./HUONG_DAN_KIEM_TRA_DATABASE_DESKTOP.md)

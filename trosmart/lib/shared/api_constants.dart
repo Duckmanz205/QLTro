@@ -1,38 +1,25 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 class ApiConstants {
+  /// Returns the API base URL matching the active runtime platform.
   static String get baseUrl {
-    try {
-      if (Platform.isAndroid) {
-        return 'http://10.0.2.2:5137/api';
-      }
-    } catch (e) {
-      // Ignore if on web
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:5137/api';
     }
     return 'http://localhost:5137/api';
   }
 
+  /// Normalizes localhost / Android emulator hostnames so uploaded media loads on both Web and Mobile.
   static String? formatImageUrl(String? url) {
     if (url == null || url.trim().isEmpty) return null;
     var formatted = url.trim();
-    try {
-      if (Platform.isAndroid) {
-        if (formatted.contains('localhost:')) {
-          formatted = formatted.replaceAll('localhost:', '10.0.2.2:');
-        } else if (formatted.contains('127.0.0.1:')) {
-          formatted = formatted.replaceAll('127.0.0.1:', '10.0.2.2:');
-        }
-      }
-    } catch (_) {}
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      formatted = formatted
+          .replaceAll('localhost:', '10.0.2.2:')
+          .replaceAll('127.0.0.1:', '10.0.2.2:');
+    } else {
+      formatted = formatted.replaceAll('10.0.2.2:', 'localhost:');
+    }
     return formatted;
   }
 }
-
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-  }
-}
-

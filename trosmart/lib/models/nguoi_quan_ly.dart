@@ -3,6 +3,7 @@ class NguoiQuanLy {
   final String hoTen;
   final String? sdt;
   final String? email;
+  final int? maNganHang;
   final String? tenNganHang;
   final String? soTaiKhoan;
   final String? chuTaiKhoan;
@@ -12,32 +13,43 @@ class NguoiQuanLy {
     required this.hoTen,
     this.sdt,
     this.email,
+    this.maNganHang,
     this.tenNganHang,
     this.soTaiKhoan,
     this.chuTaiKhoan,
   });
 
   factory NguoiQuanLy.fromJson(Map<String, dynamic> json) {
+    final bankJson = json['thongTinNganHang'] as Map<String, dynamic>?;
     return NguoiQuanLy(
-      maQuanLy: json['maQuanLy'] ?? 0,
-      hoTen: json['hoTen'] ?? '',
-      sdt: json['sdt'],
-      email: json['email'],
-      tenNganHang: json['tenNganHang'],
-      soTaiKhoan: json['soTaiKhoan'],
-      chuTaiKhoan: json['tenTaiKhoan'], // Changed from chuTaiKhoan
+      maQuanLy: (json['maQuanLy'] ?? 0) as int,
+      hoTen: (json['hoTen'] ?? '') as String,
+      sdt: json['sdt'] as String?,
+      email: json['email'] as String?,
+      maNganHang: (bankJson?['maNganHang'] ?? json['maNganHang']) as int?,
+      tenNganHang: (bankJson?['tenNganHang'] ?? json['tenNganHang']) as String?,
+      soTaiKhoan: (bankJson?['soTaiKhoan'] ?? json['soTaiKhoan']) as String?,
+      chuTaiKhoan: (bankJson?['chuTaiKhoan'] ??
+          json['chuTaiKhoan'] ??
+          json['tenTaiKhoan']) as String?,
     );
   }
 
   Map<String, dynamic> toJson() {
+    String? nullIfEmpty(String? val) =>
+        (val == null || val.trim().isEmpty) ? null : val.trim();
+
     return {
       'maQuanLy': maQuanLy,
-      'hoTen': hoTen,
-      'sdt': sdt,
-      'email': email,
-      'tenNganHang': tenNganHang,
-      'soTaiKhoan': soTaiKhoan,
-      'tenTaiKhoan': chuTaiKhoan, // Changed from chuTaiKhoan
+      'hoTen': hoTen.trim(),
+      'sdt': nullIfEmpty(sdt),
+      'email': nullIfEmpty(email),
+      'thongTinNganHang': {
+        'maNganHang': maNganHang,
+        'tenNganHang': nullIfEmpty(tenNganHang),
+        'soTaiKhoan': nullIfEmpty(soTaiKhoan),
+        'chuTaiKhoan': nullIfEmpty(chuTaiKhoan),
+      },
     };
   }
 }

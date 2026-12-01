@@ -628,8 +628,8 @@ class _AdDetailHopDongState extends State<AdDetailHopDong> {
                   const SizedBox(height: 20),
 
                   // MINH CHỨNG CHỮ KÝ (NẾU CÓ)
-                  if (_contractData!['urlChuKySupabase'] != null &&
-                      _contractData!['urlChuKySupabase']
+                  if ((_contractData!['urlChuKy'] ?? _contractData!['urlChuKySupabase']) != null &&
+                      (_contractData!['urlChuKy'] ?? _contractData!['urlChuKySupabase'])
                           .toString()
                           .isNotEmpty) ...[
                     _buildSectionTitle('Minh Chứng Ký Số'),
@@ -644,7 +644,7 @@ class _AdDetailHopDongState extends State<AdDetailHopDong> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: Image.network(
-                          _contractData!['urlChuKySupabase'],
+                          (_contractData!['urlChuKy'] ?? _contractData!['urlChuKySupabase']).toString(),
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) =>
                               const Center(

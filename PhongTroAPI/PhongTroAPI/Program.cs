@@ -46,6 +46,7 @@ builder.Services.AddScoped<PhongTroAPI.Repositories.Mongo.SuCoRepository>();
 builder.Services.AddScoped<PhongTroAPI.Repositories.Mongo.TaiKhoanRepository>();
 builder.Services.AddScoped<PhongTroAPI.Repositories.Mongo.TienIchRepository>();
 builder.Services.AddScoped<PhongTroAPI.Repositories.Mongo.TinNhanRepository>();
+builder.Services.AddScoped<PhongTroAPI.Repositories.Mongo.ThongBaoRepository>();
 builder.Services.AddScoped<PhongTroAPI.Repositories.Neo4j.GraphRepository>();
 builder.Services.AddScoped<PhongTroAPI.Repositories.Redis.CacheRepository>();
 builder.Services.AddScoped<PhongTroAPI.Repositories.Redis.NotificationRepository>();
@@ -60,6 +61,7 @@ builder.Services.AddScoped<LichHenService>();
 builder.Services.AddScoped<SyncService>();
 builder.Services.AddScoped<GraphService>();
 builder.Services.AddScoped<PhongTroAPI.Services.IInvoiceService, PhongTroAPI.Services.InvoiceService>();
+builder.Services.AddScoped<PhongTroAPI.Services.IHoSoService, PhongTroAPI.Services.HoSoService>();
 
 // Register Seeders
 builder.Services.AddScoped<PhongTroAPI.SeedData.MongoSeeder>();
@@ -99,12 +101,12 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Seed Data (Đã chạy ở Phase 6)
-// using (var scope = app.Services.CreateScope())
-// {
-//     var seeder = scope.ServiceProvider.GetRequiredService<PhongTroAPI.SeedData.DataSeeder>();
-//     await seeder.SeedAllAsync();
-// }
+// Seed Data
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<PhongTroAPI.SeedData.DataSeeder>();
+    await seeder.SeedAllAsync();
+}
 
 // Swagger
 if (app.Environment.IsDevelopment())

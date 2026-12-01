@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosmart/logic/auth/auth_service.dart';
 import 'package:trosmart/views/user/navigation_screen.dart';
 import 'package:trosmart/views/admin/navigation_screen_admin.dart';
+import '../../widgets/common/responsive_auth_wrapper.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({Key? key}) : super(key: key);
@@ -122,11 +123,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              _buildHeader(context),
+              ResponsiveAuthWrapper(
+                maxWidth: 520,
+                child: _buildHeader(context),
+              ),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24.0),
-                  child: Container(
+                  child: ResponsiveAuthWrapper(
+                    maxWidth: 520,
+                    child: Container(
                     padding: const EdgeInsets.all(24.0),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -267,6 +273,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                 ),
+              ),
               ),
             ],
           ),

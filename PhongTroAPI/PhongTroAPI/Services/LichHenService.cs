@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,19 +16,25 @@ namespace PhongTroAPI.Services
         private readonly CoSoRepository _coSoRepo;
         private readonly NotificationRepository _notiRepo;
         private readonly CounterRepository _counterRepo;
+        private readonly ThongBaoRepository _thongBaoRepo;
+        private readonly GraphService _graphService;
 
         public LichHenService(
             LichHenRepository lichHenRepo,
             PhongRepository phongRepo,
             CoSoRepository coSoRepo,
             NotificationRepository notiRepo,
-            CounterRepository counterRepo)
+            CounterRepository counterRepo,
+            ThongBaoRepository thongBaoRepo,
+            GraphService graphService)
         {
             _lichHenRepo = lichHenRepo;
             _phongRepo = phongRepo;
             _coSoRepo = coSoRepo;
             _notiRepo = notiRepo;
             _counterRepo = counterRepo;
+            _thongBaoRepo = thongBaoRepo;
+            _graphService = graphService;
         }
 
         public async Task<bool> CreateLichHenAsync(CreateLichHenDto dto)

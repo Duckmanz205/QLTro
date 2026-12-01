@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PhongTroAPI.DTOs;
@@ -146,9 +147,14 @@ namespace PhongTroAPI.Controllers
             if (request.MatKhau != taiKhoan.MatKhau)
                 return Unauthorized(new { message = "Tên đăng nhập hoặc mật khẩu không đúng" });
 
-            var trangThai = string.IsNullOrWhiteSpace(taiKhoan.TrangThai) ? "Hoạt động" : taiKhoan.TrangThai;
-            if (trangThai != "Hoạt động")
+            var trangThai = taiKhoan.TrangThai?.Trim();
+            if (!string.IsNullOrWhiteSpace(trangThai) && 
+                (trangThai.Contains("Khóa", StringComparison.OrdinalIgnoreCase) || 
+                 trangThai.Contains("Khoa", StringComparison.OrdinalIgnoreCase) || 
+                 trangThai.Equals("Locked", StringComparison.OrdinalIgnoreCase)))
+            {
                 return StatusCode(403, new { message = "Tài khoản đã bị khóa" });
+            }
 
             string hoTen = taiKhoan.TenDangNhap;
             if (taiKhoan.MaKhach.HasValue)
@@ -238,6 +244,33 @@ namespace PhongTroAPI.Controllers
             await _taiKhoanRepo.UpdateAsync(taiKhoan.MaTaiKhoan, taiKhoan);
 
             return Ok(new { message = "Đặt lại mật khẩu thành công" });
+        }
+
+        // ─────────────────────────────────────────────
+        // POST /api/auth/change-password
+        // ─────────────────────────────────────────────
+        [HttpPost("change-password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var maTaiKhoanClaim = User.FindFirst("MaTaiKhoan")?.Value;
+            if (!int.TryParse(maTaiKhoanClaim, out int maTaiKhoan) || maTaiKhoan <= 0)
+                return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+
+            var taiKhoan = await _taiKhoanRepo.GetByIdAsync(maTaiKhoan);
+            if (taiKhoan == null)
+                return NotFound(new { message = "Không tìm thấy tài khoản." });
+
+            if (taiKhoan.MatKhau != request.MatKhauCu)
+                return BadRequest(new { message = "Mật khẩu cũ không chính xác." });
+
+            taiKhoan.MatKhau = request.MatKhauMoi;
+            await _taiKhoanRepo.UpdateAsync(taiKhoan.MaTaiKhoan, taiKhoan);
+
+            return Ok(new { message = "Đổi mật khẩu thành công." });
         }
     }
 }

@@ -6,10 +6,8 @@ import 'package:trosmart/views/admin/AD_AddHopDong.dart';
 import 'package:trosmart/views/admin/AD_DetailHopDong.dart';
 import 'package:trosmart/views/admin/AD_EditHopDong.dart';
 import '../../shared/app_theme.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart'; // Đọc thư mục lưu trữ điện thoại
-import 'package:open_filex/open_filex.dart';       // Tự động mở file PDF sau khi tải xong
 import '../../shared/api_constants.dart';
+import '../../shared/pdf_download_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../logic/auth/auth_service.dart';
 
@@ -156,20 +154,11 @@ class _AdQLHopDongState extends State<AdQLHopDong> {
       );
 
       if (response.statusCode == 200) {
-        // 1. Tìm đường dẫn thư mục lưu trữ an toàn trên điện thoại (Thư mục Downloads/Documents)
-        final directory = await getApplicationDocumentsDirectory();
-        // Định danh tên file sạch theo Mã HD và tên người thuê phòng
         final String slugName = tenKhach.replaceAll(RegExp(r'[^\w\s]+'), '').replaceAll(' ', '_');
-        final filePath = '${directory.path}/HopDong_HD2026_${maHopDong}_$slugName.pdf';
-        
-        // 2. Ghi mớ dữ liệu dạng Bytes nhận từ C# xuống file thực tế trong máy
-        final File file = File(filePath);
-        await file.writeAsBytes(response.bodyBytes);
+        final fileName = 'HopDong_HD2026_${maHopDong}_$slugName.pdf';
+        await saveAndOpenPdf(response.bodyBytes, fileName);
 
-        _showSnackBar('Đã tải thành công file hợp đồng về máy!', Colors.green);
-
-        // 3. LỆNH ĐẮT GIÁ: Tự động gọi hệ điều hành mở phốc file PDF lên xem ngay lập tức
-        await OpenFilex.open(filePath);
+        _showSnackBar('Đã tải thành công file hợp đồng!', Colors.green);
       } else {
         _showSnackBar('Backend chưa hỗ trợ xuất mẫu PDF cho hợp đồng này! (Mã lỗi: ${response.statusCode})', Colors.orange);
       }

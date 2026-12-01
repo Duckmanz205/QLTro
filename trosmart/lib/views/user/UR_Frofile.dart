@@ -1,30 +1,41 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trosmart/logic/auth/auth_service.dart';
+import 'package:trosmart/models/ho_so_model.dart';
+import 'package:trosmart/services/ho_so_service.dart';
 import 'package:trosmart/shared/app_theme.dart';
-import 'package:trosmart/shared/api_constants.dart';
 import 'package:trosmart/views/auth/login_screen.dart';
+import 'package:trosmart/widgets/common/change_password_dialog.dart';
 
 class UserProfileScreen extends StatefulWidget {
-  const UserProfileScreen({Key? key}) : super(key: key);
+  const UserProfileScreen({super.key});
 
   @override
   State<UserProfileScreen> createState() => _UserProfileScreenState();
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
+  final HoSoService _hoSoService = HoSoService();
+
   bool _isLoading = true;
+  bool _isSaving = false;
   bool _isEditingProfile = false;
+  bool _hasNoProfile = false;
+  String? _loadError;
+
+  HoSoModel? _profile;
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _cccdController = TextEditingController();
+  final TextEditingController _dobController = TextEditingController();
+  final TextEditingController _addressController = TextEditingController();
+  final TextEditingController _cccdDateController = TextEditingController();
+  final TextEditingController _cccdPlaceController = TextEditingController();
 
-  int _maKhach = 0;
+  String? _selectedGender;
 
-  // Trạng thái cho các Toggles (Switch)
   bool pushNotification = true;
   bool paymentReminder = true;
   bool maintenanceAlert = false;
@@ -35,7 +46,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _loadInitialData();
   }
 
   @override
@@ -44,84 +55,228 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _phoneController.dispose();
     _emailController.dispose();
     _cccdController.dispose();
+    _dobController.dispose();
+    _addressController.dispose();
+    _cccdDateController.dispose();
+    _cccdPlaceController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadInitialData() async {
+    await _loadSettings();
+    await _loadProfile();
+  }
+
+  Future<String> _settingsKey(String suffix) async {
+    final maTk = await AuthService().getMaTaiKhoan() ?? 0;
+    return 'profile_pref_${maTk}_$suffix';
+  }
+
+  Future<void> _loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final kPush = await _settingsKey('push');
+    final kPay = await _settingsKey('pay');
+    final kMaint = await _settingsKey('maint');
+    final kMsg = await _settingsKey('msg');
+    final kContract = await _settingsKey('contract');
+    final kBio = await _settingsKey('bio');
+
+    setState(() {
+      pushNotification = prefs.getBool(kPush) ?? true;
+      paymentReminder = prefs.getBool(kPay) ?? true;
+      maintenanceAlert = prefs.getBool(kMaint) ?? false;
+      newMessages = prefs.getBool(kMsg) ?? true;
+      contractReminder = prefs.getBool(kContract) ?? true;
+      biometricAuth = prefs.getBool(kBio) ?? false;
+    });
+  }
+
+  Future<void> _saveSetting(String suffix, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = await _settingsKey(suffix);
+    await prefs.setBool(key, value);
+  }
+
+  void _applyProfileToControllers(HoSoModel? p) {
+    _profile = p;
+    _nameController.text = p?.hoTen ?? '';
+    _phoneController.text = p?.sdt ?? '';
+    _emailController.text = p?.email ?? '';
+    _cccdController.text = p?.cccd ?? '';
+    _dobController.text = p?.ngaySinh ?? '';
+    _addressController.text = p?.diaChiThuongTru ?? '';
+    _cccdDateController.text = p?.ngayCapCccd ?? '';
+    _cccdPlaceController.text = p?.noiCapCccd ?? '';
+    final g = p?.gioiTinh;
+    _selectedGender =
+        (g == 'Nam' || g == 'Nữ' || g == 'Khác') ? g : null;
+  }
+
   Future<void> _loadProfile() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+      _hasNoProfile = false;
+    });
+
     try {
-      final prefs = await SharedPreferences.getInstance();
-      _maKhach = prefs.getInt('ma_khach') ?? 1; // Fallback to 1
-
-      final response = await http.get(
-        Uri.parse('${ApiConstants.baseUrl}/KhachThue/$_maKhach'),
-        headers: {'Content-Type': 'application/json'},
+      final loaded = await _hoSoService.getMyProfile();
+      await AuthService().updateLocalProfileDisplay(
+        hoTen: loaded.hoTen,
+        email: loaded.email,
+        maKhach: loaded.maHoSo,
       );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        setState(() {
-          _nameController.text = data['hoTen'] ?? '';
-          _phoneController.text = data['sdt'] ?? '';
-          _emailController.text = data['email'] ?? '';
-          _cccdController.text = data['cccd'] ?? '';
-          _isLoading = false;
-        });
-      } else {
-        setState(() => _isLoading = false);
-      }
+      if (!mounted) return;
+      setState(() {
+        _applyProfileToControllers(loaded);
+        _isLoading = false;
+      });
+    } on HoSoNotFoundException {
+      if (!mounted) return;
+      setState(() {
+        _applyProfileToControllers(null);
+        _hasNoProfile = true;
+        _isEditingProfile = true;
+        _isLoading = false;
+      });
     } catch (e) {
-      debugPrint('Error loading profile: $e');
-      setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() {
+        _loadError = e.toString().replaceFirst('Exception: ', '');
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _saveProfile() async {
-    setState(() => _isLoading = true);
+    if (_nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Họ và tên không được để trống'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
     try {
-      final response = await http.put(
-        Uri.parse('${ApiConstants.baseUrl}/KhachThue/$_maKhach'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'maKhach': _maKhach,
-          'hoTen': _nameController.text.trim(),
-          'sdt': _phoneController.text.trim(),
-          'email': _emailController.text.trim(),
-          'cccd': _cccdController.text.trim(),
-        }),
+      final payload = HoSoModel(
+        maHoSo: _profile?.maHoSo ?? 0,
+        hoTen: _nameController.text.trim(),
+        sdt: _phoneController.text.trim(),
+        email: _emailController.text.trim(),
+        cccd: _cccdController.text.trim(),
+        ngaySinh: _dobController.text.trim(),
+        gioiTinh: _selectedGender,
+        diaChiThuongTru: _addressController.text.trim(),
+        ngayCapCccd: _cccdDateController.text.trim(),
+        noiCapCccd: _cccdPlaceController.text.trim(),
       );
 
-      if (response.statusCode == 200 || response.statusCode == 204) {
-        setState(() {
-          _isEditingProfile = false;
-          _isLoading = false;
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã cập nhật thông tin cá nhân!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-        }
-      } else {
-        setState(() => _isLoading = false);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Cập nhật thất bại'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
+      final HoSoModel saved = _hasNoProfile
+          ? await _hoSoService.createMyProfile(payload)
+          : await _hoSoService.updateMyProfile(payload);
+
+      if (!mounted) return;
+      setState(() {
+        _applyProfileToControllers(saved);
+        _hasNoProfile = false;
+        _isEditingProfile = false;
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_hasNoProfile
+              ? 'Đã tạo hồ sơ cá nhân thành công!'
+              : 'Đã cập nhật thông tin cá nhân!'),
+          backgroundColor: Colors.green,
+        ),
+      );
     } catch (e) {
-      setState(() => _isLoading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi: $e'), backgroundColor: Colors.red),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmAndDeleteProfile() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Xóa hồ sơ cá nhân?'),
+        content: const Text(
+          'Hồ sơ cá nhân của bạn sẽ bị xóa khỏi hệ thống (chỉ thực hiện được khi bạn không có hợp đồng thuê hiệu lực). Bạn có chắc chắn muốn xóa?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Xóa hồ sơ'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _isSaving = true);
+    try {
+      await _hoSoService.deleteMyProfile();
+      if (!mounted) return;
+      setState(() {
+        _applyProfileToControllers(null);
+        _hasNoProfile = true;
+        _isEditingProfile = true;
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã xóa hồ sơ cá nhân.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickDate(TextEditingController controller) async {
+    DateTime initial = DateTime(2000, 1, 1);
+    if (controller.text.isNotEmpty) {
+      final parsed = DateTime.tryParse(controller.text);
+      if (parsed != null) initial = parsed;
+    }
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1940),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      controller.text =
+          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
     }
   }
 
@@ -138,38 +293,91 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-        child: Column(
-          children: [
-            _buildProfileSummary(),
-            const SizedBox(height: 32),
-            _buildPersonalInfoForm(),
-            const Divider(height: 48, color: Color(0xFFF3F4F6), thickness: 1),
-            _buildNotificationSettings(),
-            const Divider(height: 48, color: Color(0xFFF3F4F6), thickness: 1),
-            _buildSecuritySettings(),
-          ],
+      body: RefreshIndicator(
+        onRefresh: _loadProfile,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                children: [
+                  if (_loadError != null) _buildErrorBanner(),
+                  _buildProfileSummary(),
+                  const SizedBox(height: 32),
+                  _buildPersonalInfoForm(),
+                  const Divider(
+                      height: 48, color: Color(0xFFF3F4F6), thickness: 1),
+                  _buildNotificationSettings(),
+                  const Divider(
+                      height: 48, color: Color(0xFFF3F4F6), thickness: 1),
+                  _buildSecuritySettings(),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildProfileSummary() {
-    return Column(
-      children: [
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            "Hồ Sơ Cá Nhân",
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF111827),
+  Widget _buildErrorBanner() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFECACA)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: Colors.red),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _loadError!,
+              style: const TextStyle(color: Colors.red, fontSize: 13),
             ),
           ),
+          TextButton(
+            onPressed: _loadProfile,
+            child: const Text('Thử lại'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileSummary() {
+    final displayName =
+        _nameController.text.isNotEmpty ? _nameController.text : 'Khách thuê';
+    final displayPhone = _phoneController.text.isNotEmpty
+        ? _phoneController.text
+        : 'Chưa cập nhật SĐT';
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              "Hồ Sơ Cá Nhân",
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF111827),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Tải lại hồ sơ',
+              onPressed: _loadProfile,
+              icon: const Icon(Icons.refresh, color: Color(0xFF0D9488)),
+            ),
+          ],
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 20),
         Stack(
           children: [
             Container(
@@ -189,9 +397,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               alignment: Alignment.center,
               child: Text(
-                _nameController.text.isNotEmpty
-                    ? _nameController.text[0].toUpperCase()
-                    : "K",
+                displayName.isNotEmpty ? displayName[0].toUpperCase() : "K",
                 style: const TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.bold,
@@ -206,7 +412,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF14B8A6),
+                  color: _hasNoProfile
+                      ? Colors.orange
+                      : const Color(0xFF14B8A6),
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -216,7 +424,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          _nameController.text.isNotEmpty ? _nameController.text : "Khách thuê",
+          displayName,
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -225,23 +433,33 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          _phoneController.text.isNotEmpty
-              ? _phoneController.text
-              : "Chưa cập nhật SĐT",
+          displayPhone,
           style: const TextStyle(fontSize: 14, color: Color(0xFF718096)),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDFA),
+            color: _hasNoProfile
+                ? const Color(0xFFFFFBEB)
+                : const Color(0xFFF0FDFA),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF99F6E4)),
+            border: Border.all(
+              color: _hasNoProfile
+                  ? const Color(0xFFFDE68A)
+                  : const Color(0xFF99F6E4),
+            ),
           ),
-          child: const Text(
-            "Người thuê",
+          child: Text(
+            _hasNoProfile
+                ? "Chưa có hồ sơ - Hãy tạo mới bên dưới"
+                : (_profile?.trangThai?.isNotEmpty == true
+                    ? _profile!.trangThai!
+                    : "Người thuê"),
             style: TextStyle(
-              color: Color(0xFF0D9488),
+              color: _hasNoProfile
+                  ? const Color(0xFFD97706)
+                  : const Color(0xFF0D9488),
               fontSize: 12,
               fontStyle: FontStyle.italic,
             ),
@@ -257,73 +475,260 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              "Thông tin cá nhân",
-              style: TextStyle(
+            Text(
+              _hasNoProfile ? "Tạo hồ sơ mới" : "Thông tin cá nhân",
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF111827),
               ),
             ),
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _isEditingProfile = !_isEditingProfile;
-                });
-              },
-              child: Text(
-                _isEditingProfile ? "Hủy" : "Chỉnh sửa",
-                style: const TextStyle(fontSize: 12, color: Color(0xFF0D9488)),
+            if (!_hasNoProfile)
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        if (_isEditingProfile) {
+                          _applyProfileToControllers(_profile);
+                        }
+                        _isEditingProfile = !_isEditingProfile;
+                      });
+                    },
+                    child: Text(
+                      _isEditingProfile ? "Hủy" : "Chỉnh sửa",
+                      style: const TextStyle(
+                          fontSize: 13, color: Color(0xFF0D9488)),
+                    ),
+                  ),
+                ],
               ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          "HỌ VÀ TÊN *",
+          _nameController,
+          enabled: _isEditingProfile,
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          "SỐ ĐIỆN THOẠI",
+          _phoneController,
+          enabled: _isEditingProfile,
+          keyboardType: TextInputType.phone,
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          "EMAIL",
+          _emailController,
+          enabled: _isEditingProfile,
+          keyboardType: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _buildDateField("NGÀY SINH", _dobController),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildGenderDropdown(),
             ),
           ],
         ),
         const SizedBox(height: 16),
         _buildTextField(
-          "HỌ VÀ TÊN",
-          _nameController,
+          "ĐỊA CHỈ THƯỜNG TRÚ",
+          _addressController,
           enabled: _isEditingProfile,
         ),
-        const SizedBox(height: 20),
-        _buildTextField(
-          "SỐ ĐIỆN THOẠI",
-          _phoneController,
-          enabled: _isEditingProfile,
-        ),
-        const SizedBox(height: 20),
-        _buildTextField("EMAIL", _emailController, enabled: _isEditingProfile),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         _buildTextField(
           "SỐ CCCD / CMND",
           _cccdController,
           enabled: _isEditingProfile,
-          isVerified: true,
+          isVerified:
+              !_hasNoProfile && _cccdController.text.trim().isNotEmpty,
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _buildDateField("NGÀY CẤP CCCD", _cccdDateController),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildTextField(
+                "NƠI CẤP CCCD",
+                _cccdPlaceController,
+                enabled: _isEditingProfile,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 24),
         if (_isEditingProfile)
           SizedBox(
             width: double.infinity,
-            height: 56,
+            height: 52,
             child: ElevatedButton(
-              onPressed: _saveProfile,
+              onPressed: _isSaving ? null : _saveProfile,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFB794F4),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                elevation: 4,
-                shadowColor: const Color(0xFFB794F4).withOpacity(0.4),
+                elevation: 3,
               ),
-              child: const Text(
-                "Lưu Thay Đổi",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text(
+                      _hasNoProfile ? "Tạo Hồ Sơ Cá Nhân" : "Lưu Thay Đổi",
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+            ),
+          ),
+        if (!_hasNoProfile) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: _isSaving ? null : _confirmAndDeleteProfile,
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+              label: const Text(
+                'Xóa hồ sơ cá nhân',
+                style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFFFCA5A5)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
             ),
           ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDateField(String label, TextEditingController controller) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF718096),
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: _isEditingProfile ? () => _pickDate(controller) : null,
+          child: Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: _isEditingProfile ? Colors.white : const Color(0xFFF9FAFB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: _isEditingProfile
+                    ? const Color(0xFFB794F4)
+                    : const Color(0xFFE5E7EB),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    controller.text.isNotEmpty
+                        ? controller.text
+                        : "Chưa cập nhật",
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+                if (_isEditingProfile)
+                  const Icon(Icons.calendar_today,
+                      size: 16, color: Color(0xFF718096)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGenderDropdown() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "GIỚI TÍNH",
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF718096),
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: _isEditingProfile ? Colors.white : const Color(0xFFF9FAFB),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _isEditingProfile
+                  ? const Color(0xFFB794F4)
+                  : const Color(0xFFE5E7EB),
+            ),
+          ),
+          child: _isEditingProfile
+              ? DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: _selectedGender,
+                    hint: const Text("Chọn",
+                        style: TextStyle(fontSize: 14, color: Colors.grey)),
+                    items: const [
+                      DropdownMenuItem(value: 'Nam', child: Text('Nam')),
+                      DropdownMenuItem(value: 'Nữ', child: Text('Nữ')),
+                      DropdownMenuItem(value: 'Khác', child: Text('Khác')),
+                    ],
+                    onChanged: (val) => setState(() => _selectedGender = val),
+                  ),
+                )
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _selectedGender ?? "Chưa cập nhật",
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ),
+        ),
       ],
     );
   }
@@ -333,6 +738,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     TextEditingController controller, {
     bool enabled = false,
     bool isVerified = false,
+    TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,6 +771,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 child: enabled
                     ? TextField(
                         controller: controller,
+                        keyboardType: keyboardType,
                         style: const TextStyle(
                           fontSize: 14,
                           color: Color(0xFF1F2937),
@@ -435,31 +842,46 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           "Thông báo đẩy",
           "Nhận thông báo trên điện thoại",
           pushNotification,
-          (val) => setState(() => pushNotification = val),
+          (val) {
+            setState(() => pushNotification = val);
+            _saveSetting('push', val);
+          },
         ),
         _buildSwitchTile(
           "Nhắc nhở thanh toán",
           "Thông báo hóa đơn đến hạn",
           paymentReminder,
-          (val) => setState(() => paymentReminder = val),
+          (val) {
+            setState(() => paymentReminder = val);
+            _saveSetting('pay', val);
+          },
         ),
         _buildSwitchTile(
           "Cảnh báo bảo trì",
           "Lịch bảo trì và sửa chữa",
           maintenanceAlert,
-          (val) => setState(() => maintenanceAlert = val),
+          (val) {
+            setState(() => maintenanceAlert = val);
+            _saveSetting('maint', val);
+          },
         ),
         _buildSwitchTile(
           "Tin nhắn mới",
           "Thông báo từ chủ nhà",
           newMessages,
-          (val) => setState(() => newMessages = val),
+          (val) {
+            setState(() => newMessages = val);
+            _saveSetting('msg', val);
+          },
         ),
         _buildSwitchTile(
           "Hợp đồng sắp hết hạn",
           "Nhắc nhở gia hạn hợp đồng",
           contractReminder,
-          (val) => setState(() => contractReminder = val),
+          (val) {
+            setState(() => contractReminder = val);
+            _saveSetting('contract', val);
+          },
         ),
       ],
     );
@@ -472,7 +894,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     Function(bool) onChanged,
   ) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24.0),
+      padding: const EdgeInsets.only(bottom: 20.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -542,7 +964,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        _buildActionTile("Đổi mật khẩu", Icons.chevron_right, onTap: () {}),
+        _buildActionTile(
+          "Đổi mật khẩu",
+          Icons.chevron_right,
+          onTap: () => showChangePasswordDialog(context),
+        ),
         const SizedBox(height: 12),
         Container(
           height: 54,
@@ -561,7 +987,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               Switch(
                 value: biometricAuth,
-                onChanged: (val) => setState(() => biometricAuth = val),
+                onChanged: (val) {
+                  setState(() => biometricAuth = val);
+                  _saveSetting('bio', val);
+                },
                 activeColor: Colors.white,
                 activeTrackColor: const Color(0xFFB794F4),
               ),
@@ -574,8 +1003,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           height: 54,
           child: ElevatedButton(
             onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.clear();
+              await AuthService().logout();
               if (mounted) {
                 Navigator.pushAndRemoveUntil(
                   context,

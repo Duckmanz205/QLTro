@@ -157,8 +157,10 @@ class _PhongManagementViewState extends State<PhongManagementView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildBackRow(),
-                    const SizedBox(height: 14),
+                    if (widget.maCoSo != null && Navigator.canPop(context)) ...[
+                      _buildBackRow(),
+                      const SizedBox(height: 14),
+                    ],
                     _buildOverviewText(),
                     _buildTitle(),
                     const SizedBox(height: 10),

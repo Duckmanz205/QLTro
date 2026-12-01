@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PhongTroAPI.Entities;
 using PhongTroAPI.Repositories.Mongo;
@@ -78,12 +78,43 @@ namespace PhongTroAPI.Controllers
         public async Task<ActionResult<ThongBao>> PostThongBao(ThongBao thongBao)
         {
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
-            if (!int.TryParse(maQuanLyClaim, out int maQuanLy))
+            var maKhachClaim = User.FindFirst("MaKhach")?.Value;
+
+            if (int.TryParse(maQuanLyClaim, out int maQuanLy))
+            {
+                thongBao.MaQuanLy = maQuanLy;
+            }
+            else if (int.TryParse(maKhachClaim, out int maKhach))
+            {
+                thongBao.MaKhach = maKhach;
+                if (!thongBao.MaQuanLy.HasValue || thongBao.MaQuanLy.Value <= 0)
+                {
+                    var tatCaHopDong = await _hopDongRepo.GetAllAsync();
+                    var activeHd = tatCaHopDong.FirstOrDefault(h => h.MaKhach == maKhach && (h.TrangThai == "Đang hiệu lực" || h.TrangThai == "Còn hạn"));
+                    if (activeHd != null)
+                    {
+                        var phong = await _phongRepo.GetByIdAsync(activeHd.MaPhong);
+                        if (phong != null)
+                        {
+                            var coSo = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
+                            if (coSo != null && coSo.MaQuanLy.HasValue)
+                            {
+                                thongBao.MaQuanLy = coSo.MaQuanLy.Value;
+                            }
+                        }
+                    }
+                    if (!thongBao.MaQuanLy.HasValue || thongBao.MaQuanLy.Value <= 0)
+                    {
+                        thongBao.MaQuanLy = 1;
+                    }
+                }
+            }
+            else
             {
                 return Forbid();
             }
+
             thongBao.MaThongBao = await _counterRepo.GetNextSequenceValueAsync("thongbao_id");
-            thongBao.MaQuanLy = maQuanLy;
             thongBao.NgayGui = System.DateTime.Now;
             
             await _thongBaoRepo.CreateAsync(thongBao);

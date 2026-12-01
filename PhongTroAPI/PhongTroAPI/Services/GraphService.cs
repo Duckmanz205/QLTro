@@ -17,5 +17,15 @@ namespace PhongTroAPI.Services
         {
             return await _graphRepo.GetRecommendationsAsync(maKhach);
         }
+
+        public async Task AddViewRelationAsync(int maKhach, int maPhong)
+        {
+            await _graphRepo.AddViewRelationAsync(maKhach, maPhong);
+        }
+
+        public async Task AddRentRelationAsync(int maKhach, int maPhong)
+        {
+            await _graphRepo.AddRentRelationAsync(maKhach, maPhong);
+        }
     }
 }

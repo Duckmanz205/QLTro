@@ -117,7 +117,7 @@ class _AdLichCongViecState extends State<AdLichCongViec> {
     for (var item in _allLichHens) {
       final timeVal = item['ThoiGianHen'] ?? item['thoiGianHen'];
       if (timeVal != null) {
-        DateTime date = DateTime.parse(timeVal);
+        DateTime date = DateTime.parse(timeVal).toLocal();
         if (date.month == _focusedMonth && date.year == _focusedYear) {
           if (!_calendarHighlights.contains(date.day)) {
             _calendarHighlights.add(date.day);
@@ -136,7 +136,7 @@ class _AdLichCongViecState extends State<AdLichCongViec> {
     for (var item in _allLichHens) {
       final timeVal = item['ThoiGianHen'] ?? item['thoiGianHen'];
       if (timeVal != null) {
-        DateTime date = DateTime.parse(timeVal);
+        DateTime date = DateTime.parse(timeVal).toLocal();
         if (date.month == _focusedMonth && date.year == _focusedYear) {
           String trangThai = item['TrangThai'] ?? item['trangThai'] ?? 'Chờ xác nhận';
           
@@ -443,14 +443,47 @@ class _AdLichCongViecState extends State<AdLichCongViec> {
             itemBuilder: (context, index) {
               String dayText = allDays[index];
               int? dayInt = int.tryParse(dayText);
-              bool isHighlighted = dayInt != null && _calendarHighlights.contains(dayInt);
+              final now = DateTime.now();
+              final isToday = dayInt != null &&
+                  dayInt == now.day &&
+                  _focusedMonth == now.month &&
+                  _focusedYear == now.year;
+              final hasEvent =
+                  dayInt != null && _calendarHighlights.contains(dayInt);
 
               return Container(
                 alignment: Alignment.center,
-                decoration: isHighlighted ? BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(10)) : null,
-                child: Text(
-                  dayText,
-                  style: TextStyle(color: isHighlighted ? const Color(0xFF2DDCB1) : Colors.white, fontSize: 13, fontWeight: isHighlighted ? FontWeight.bold : FontWeight.normal),
+                decoration: isToday
+                    ? BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(10),
+                      )
+                    : null,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      dayText,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: (isToday || hasEvent)
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                    if (hasEvent) ...[
+                      const SizedBox(height: 2),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF2DDCB1),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               );
             },

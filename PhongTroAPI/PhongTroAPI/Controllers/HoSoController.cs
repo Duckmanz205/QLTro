@@ -50,10 +50,10 @@ namespace PhongTroAPI.Controllers
         {
             try
             {
-                // Lấy claim MaKhach từ JWT — được đặt trong GenerateJwtToken của AuthController
                 string? maKhachClaim = User.FindFirst("MaKhach")?.Value;
+                string? maTaiKhoanClaim = User.FindFirst("MaTaiKhoan")?.Value;
 
-                var dto = await _hoSoService.LayHoSoBanThanAsync(maKhachClaim, cancellationToken);
+                var dto = await _hoSoService.LayHoSoBanThanAsync(maKhachClaim, maTaiKhoanClaim, cancellationToken);
                 return Ok(dto);
             }
             catch (UnauthorizedAccessException ex)
@@ -68,6 +68,48 @@ namespace PhongTroAPI.Controllers
                 return Problem(
                     detail: ex.Message,
                     title: "Không tìm thấy hồ sơ",
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+        }
+
+        [HttpPost("api/ho-so/toi")]
+        [Authorize(Roles = "KhachThue")]
+        [ProducesResponseType(typeof(HoSoDto), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> TaoHoSoBanThan(
+            [FromBody] CapNhatHoSoRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            try
+            {
+                string? maTaiKhoanClaim = User.FindFirst("MaTaiKhoan")?.Value;
+                var dto = await _hoSoService.TaoHoSoBanThanAsync(maTaiKhoanClaim, request, cancellationToken);
+                return CreatedAtAction(nameof(LayHoSoBanThan), dto);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(
+                    detail: ex.Message,
+                    title: "Không có quyền truy cập",
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Problem(
+                    detail: ex.Message,
+                    title: "Hồ sơ đã tồn tại",
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Problem(
+                    detail: ex.Message,
+                    title: "Không tìm thấy tài khoản",
                     statusCode: StatusCodes.Status404NotFound);
             }
         }
@@ -101,8 +143,9 @@ namespace PhongTroAPI.Controllers
             try
             {
                 string? maKhachClaim = User.FindFirst("MaKhach")?.Value;
+                string? maTaiKhoanClaim = User.FindFirst("MaTaiKhoan")?.Value;
 
-                var dto = await _hoSoService.CapNhatHoSoBanThanAsync(maKhachClaim, request, cancellationToken);
+                var dto = await _hoSoService.CapNhatHoSoBanThanAsync(maKhachClaim, request, maTaiKhoanClaim, cancellationToken);
                 return Ok(dto);
             }
             catch (UnauthorizedAccessException ex)
@@ -111,6 +154,43 @@ namespace PhongTroAPI.Controllers
                     detail: ex.Message,
                     title: "Không có quyền truy cập",
                     statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return Problem(
+                    detail: ex.Message,
+                    title: "Không tìm thấy hồ sơ",
+                    statusCode: StatusCodes.Status404NotFound);
+            }
+        }
+
+        [HttpDelete("api/ho-so/toi")]
+        [Authorize(Roles = "KhachThue")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> XoaHoSoBanThan(CancellationToken cancellationToken)
+        {
+            try
+            {
+                string? maTaiKhoanClaim = User.FindFirst("MaTaiKhoan")?.Value;
+                await _hoSoService.XoaHoSoBanThanAsync(maTaiKhoanClaim, cancellationToken);
+                return NoContent();
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Problem(
+                    detail: ex.Message,
+                    title: "Không có quyền truy cập",
+                    statusCode: StatusCodes.Status401Unauthorized);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Problem(
+                    detail: ex.Message,
+                    title: "Không thể xóa hồ sơ",
+                    statusCode: StatusCodes.Status400BadRequest);
             }
             catch (KeyNotFoundException ex)
             {
@@ -138,7 +218,7 @@ namespace PhongTroAPI.Controllers
         /// 500 Internal Server Error: Dữ liệu không nhất quán trong DB.
         /// </returns>
         [HttpGet("api/admin/ho-so/{id:int}")]
-        [Authorize(Roles = "NguoiQuanLy")]
+        [Authorize(Roles = "Admin,QuanLy,NguoiQuanLy")]
         [ProducesResponseType(typeof(HoSoDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
@@ -180,7 +260,7 @@ namespace PhongTroAPI.Controllers
         /// 500 Internal Server Error: Dữ liệu không nhất quán trong DB.
         /// </returns>
         [HttpPut("api/admin/ho-so/{id:int}")]
-        [Authorize(Roles = "NguoiQuanLy")]
+        [Authorize(Roles = "Admin,QuanLy,NguoiQuanLy")]
         [ProducesResponseType(typeof(HoSoDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

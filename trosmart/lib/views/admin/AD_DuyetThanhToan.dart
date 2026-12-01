@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../shared/api_constants.dart';
 import '../../logic/admin/invoice_controller.dart';
 import '../../models/admin/invoice_model.dart';
-import '../../shared/app_colors.dart';
 import '../../models/thong_bao.dart';
 import '../../services/thong_bao_service.dart';
 
@@ -120,7 +119,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
   }
 
   Widget _buildPendingCard(InvoiceModel inv, InvoiceController controller) {
-    final proofUrl = Supabase.instance.client.storage.from('payment_proofs').getPublicUrl('proof_${inv.maHoaDon}.png');
+    final proofUrl = ApiConstants.formatImageUrl('${ApiConstants.baseUrl.replaceAll('/api', '')}/uploads/payment_proofs/proof_${inv.maHoaDon}.png') ?? '';
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -252,7 +251,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Beautiful Real Receipt Container from Supabase Storage
+                // Beautiful Real Receipt Container from Backend Storage
                 
                 GestureDetector(
                   onTap: () => _showReceiptPreviewDialog(context, inv),
@@ -427,7 +426,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
   }
 
   void _showReceiptPreviewDialog(BuildContext context, InvoiceModel inv) {
-    final proofUrl = Supabase.instance.client.storage.from('payment_proofs').getPublicUrl('proof_${inv.maHoaDon}.png');
+    final proofUrl = ApiConstants.formatImageUrl('${ApiConstants.baseUrl.replaceAll('/api', '')}/uploads/payment_proofs/proof_${inv.maHoaDon}.png') ?? '';
 
     showDialog(
       context: context,
@@ -460,7 +459,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
                   ],
                 ),
                 
-                // Hiển thị ảnh chụp hóa đơn giao dịch thực tế từ Supabase Storage
+                // Hiển thị ảnh chụp hóa đơn giao dịch thực tế từ Cloud/Backend Storage
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   height: 320,

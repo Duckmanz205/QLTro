@@ -18,6 +18,6 @@ namespace PhongTroAPI.Entities
         public int? MaQuanLy { get; set; }
 
         // New field for NoSQL chatting
-        public string ConversationKey { get; set; } = null!;
+        public string? ConversationKey { get; set; }
     }
 }

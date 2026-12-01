@@ -13,6 +13,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using PhongTroAPI.Repositories.Mongo;
+using PhongTroAPI.Repositories.Neo4j;
 
 namespace PhongTroAPI.Services
 {
@@ -25,6 +26,8 @@ namespace PhongTroAPI.Services
         private readonly NguoiQuanLyRepository _quanLyRepo;
         private readonly ChiSoRepository _chiSoRepo;
         private readonly CounterRepository _counterRepo;
+        private readonly SyncService _syncService;
+        private readonly GraphRepository _graphRepo;
 
         public HopDongService(
             HopDongRepository hopDongRepo,
@@ -33,7 +36,9 @@ namespace PhongTroAPI.Services
             KhachThueRepository khachThueRepo,
             NguoiQuanLyRepository quanLyRepo,
             ChiSoRepository chiSoRepo,
-            CounterRepository counterRepo)
+            CounterRepository counterRepo,
+            SyncService syncService,
+            GraphRepository graphRepo)
         {
             _hopDongRepo = hopDongRepo;
             _phongRepo = phongRepo;
@@ -42,6 +47,24 @@ namespace PhongTroAPI.Services
             _quanLyRepo = quanLyRepo;
             _chiSoRepo = chiSoRepo;
             _counterRepo = counterRepo;
+            _syncService = syncService;
+            _graphRepo = graphRepo;
+        }
+
+        private async Task SyncPhongSafeAsync(Phong phong, CoSo? coSo = null)
+        {
+            try
+            {
+                coSo ??= await _coSoRepo.GetByIdAsync(phong.MaCoSo);
+                if (coSo != null)
+                {
+                    await _syncService.SyncPhongToElasticAsync(phong, coSo);
+                }
+            }
+            catch
+            {
+                // Không để lỗi đồng bộ Search ảnh hưởng luồng nghiệp vụ chính
+            }
         }
 
         public async Task<List<HopDongRenderDto>> GetAllHopDongAsync(int? maQuanLy = null)
@@ -75,7 +98,7 @@ namespace PhongTroAPI.Services
                     NgayBatDau = hd.NgayBatDau,
                     NgayKetThuc = hd.NgayKetThuc ?? DateOnly.MinValue,
                     TrangThai = hd.TrangThai,
-                    UrlChuKySupabase = ExtractSupabaseUrl(hd.ChuKy),
+                    UrlChuKy = ExtractSignatureUrl(hd.ChuKy),
                     TenQuanLy = quanLy?.HoTen ?? "N/A",
                     SdtQuanLy = quanLy?.Sdt ?? "N/A",
                     EmailQuanLy = quanLy?.Email ?? "N/A",
@@ -142,7 +165,7 @@ namespace PhongTroAPI.Services
         public async Task<bool> KyHopDongNangCaoAsync(KyHopDongNangCaoDto dto)
         {
             var hopDong = await _hopDongRepo.GetByIdAsync(dto.MaHopDong);
-            if (hopDong == null || hopDong.TrangThai == "Đang hiệu lực") return false;
+            if (hopDong == null || hopDong.TrangThai == "Đang hiệu lực" || hopDong.TrangThai == "Đã ký") return false;
 
             try
             {
@@ -159,7 +182,7 @@ namespace PhongTroAPI.Services
                 var signaturePayload = new
                 {
                     ContractHash = contractHash,
-                    UrlChuKyKhach = dto.UrlChuKySupabase,
+                    UrlChuKyKhach = !string.IsNullOrEmpty(dto.UrlChuKy) ? dto.UrlChuKy : dto.UrlChuKySupabase,
                     PublicKeyKhach = dto.DevicePublicKey,
                     NgayKy = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 };
@@ -173,7 +196,10 @@ namespace PhongTroAPI.Services
                 {
                     phong.TrangThai = "Đang thuê"; 
                     await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                    await SyncPhongSafeAsync(phong);
                 }
+
+                await _graphRepo.AddRentRelationAsync(hopDong.MaKhach, hopDong.MaPhong);
 
                 var startMonth = hopDong.NgayBatDau.Month;
                 var startYear = hopDong.NgayBatDau.Year;
@@ -192,7 +218,7 @@ namespace PhongTroAPI.Services
                 {
                     var newReading = new ChiSoDienNuoc
                     {
-                        MaChiSo = await _counterRepo.GetNextSequenceValueAsync("chisodiennuoc_id"),
+                        MaChiSo = await _counterRepo.GetNextSequenceValueAsync("chiso_id"),
                         MaPhong = hopDong.MaPhong,
                         Thang = startMonth,
                         Nam = startYear,
@@ -239,7 +265,7 @@ namespace PhongTroAPI.Services
                 NgayBatDau = hd.NgayBatDau,
                 NgayKetThuc = hd.NgayKetThuc ?? DateOnly.MinValue,
                 TrangThai = hd.TrangThai,
-                UrlChuKySupabase = ExtractSupabaseUrl(hd.ChuKy),
+                UrlChuKy = ExtractSignatureUrl(hd.ChuKy),
                 TenQuanLy = quanLy?.HoTen ?? "N/A",
                 SdtQuanLy = quanLy?.Sdt ?? "N/A",
                 EmailQuanLy = quanLy?.Email ?? "N/A",
@@ -343,6 +369,7 @@ namespace PhongTroAPI.Services
             {
                 phong.TrangThai = "Trống";
                 await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                await SyncPhongSafeAsync(phong, coSo);
             }
 
             return true;
@@ -385,6 +412,7 @@ namespace PhongTroAPI.Services
             {
                 phong.TrangThai = "Trống";
                 await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                await SyncPhongSafeAsync(phong, coSo);
             }
 
             await _hopDongRepo.DeleteAsync(maHopDong);
@@ -407,7 +435,7 @@ namespace PhongTroAPI.Services
             return hd != null && hd.MaKhach == maKhach;
         }
 
-        private static string? ExtractSupabaseUrl(string? rawDbValue)
+        private static string? ExtractSignatureUrl(string? rawDbValue)
         {
             if (string.IsNullOrEmpty(rawDbValue)) return null;
             if (!rawDbValue.Trim().StartsWith("{")) return rawDbValue; 
@@ -455,18 +483,16 @@ namespace PhongTroAPI.Services
             {
                 try
                 {
-                    string imageUrl = contract.ChuKy;
-                    if (!imageUrl.StartsWith("http"))
+                    string? imageUrl = ExtractSignatureUrl(contract.ChuKy);
+                    if (!string.IsNullOrEmpty(imageUrl) && imageUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
                     {
-                        imageUrl = $"https://yrytwpxxuzscqfpeofsh.supabase.co/storage/v1/object/public/contract-signatures/{contract.ChuKy}";
-                    }
-
-                    using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) })
-                    {
-                        byte[] imageBytes = client.GetByteArrayAsync(imageUrl).GetAwaiter().GetResult();
-                        var ms = new MemoryStream(imageBytes);
-                        streamsToDispose.Add(ms);
-                        signatureImage = XImage.FromStream(() => ms);
+                        using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) })
+                        {
+                            byte[] imageBytes = client.GetByteArrayAsync(imageUrl).GetAwaiter().GetResult();
+                            var ms = new MemoryStream(imageBytes);
+                            streamsToDispose.Add(ms);
+                            signatureImage = XImage.FromStream(() => ms);
+                        }
                     }
                 }
                 catch (Exception)

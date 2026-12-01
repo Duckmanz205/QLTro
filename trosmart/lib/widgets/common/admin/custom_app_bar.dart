@@ -3,8 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:trosmart/shared/app_colors.dart';
 
-class CustomAppBar extends StatelessWidget implements PreferredSizeWidget{
-  const CustomAppBar({super.key});
+class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+  final bool showMenuButton;
+
+  const CustomAppBar({super.key, this.showMenuButton = true});
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -15,12 +17,16 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget{
       backgroundColor: Colors.white,
       elevation: 0,
       centerTitle: false,
-      leading: IconButton(
-        icon: const Icon(LucideIcons.menu, color: AppColors.textDark),
-        onPressed: () {
-          Scaffold.of(context).openDrawer();
-        },
-      ),
+      automaticallyImplyLeading: false,
+      titleSpacing: showMenuButton ? 0 : 20,
+      leading: showMenuButton
+          ? IconButton(
+              icon: const Icon(LucideIcons.menu, color: AppColors.textDark),
+              onPressed: () {
+                Scaffold.of(context).openDrawer();
+              },
+            )
+          : null,
       title: Row(
         children: [
           Container(

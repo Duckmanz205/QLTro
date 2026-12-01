@@ -76,9 +76,9 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (modalContext, setModalState) {
             return Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
@@ -91,7 +91,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                 top: 24,
                 left: 24,
                 right: 24,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+                bottom: MediaQuery.of(modalContext).viewInsets.bottom + 24,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -145,6 +145,8 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                             value: bank,
                             child: Text(
                               '${bank.tenVietTat} - ${bank.tenNganHang}',
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           );
                         }).toList(),
@@ -166,6 +168,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: stkController,
+                    onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Nhập số tài khoản ngân hàng',
                       contentPadding: const EdgeInsets.symmetric(
@@ -188,6 +191,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: tenTkController,
+                    onChanged: (_) => setModalState(() {}),
                     decoration: InputDecoration(
                       hintText: 'Ví dụ: NGUYEN VAN A',
                       contentPadding: const EdgeInsets.symmetric(
@@ -213,42 +217,55 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                               tenTkController.text.trim().isEmpty
                           ? null
                           : () async {
-                              Navigator.pop(context);
+                              Navigator.pop(modalContext);
+                              if (!mounted) return;
                               // Hiển thị loading trên màn hình chính
                               setState(() => isLoadingBank = true);
 
-                              final success = await ManagerBankService()
-                                  .updateManagerBankInfo(
-                                    maQuanLy!,
-                                    soTaiKhoan: stkController.text.trim(),
-                                    tenTaiKhoan: tenTkController.text
-                                        .trim()
-                                        .toUpperCase(),
-                                    maNganHang: selectedBank!.maNganHang,
-                                  );
+                              try {
+                                final success = await ManagerBankService()
+                                    .updateManagerBankInfo(
+                                      maQuanLy!,
+                                      soTaiKhoan: stkController.text.trim(),
+                                      tenTaiKhoan: tenTkController.text
+                                          .trim()
+                                          .toUpperCase(),
+                                      maNganHang: selectedBank!.maNganHang,
+                                    );
 
-                              if (success) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Cập nhật thông tin tài khoản thành công!',
+                                if (!mounted) return;
+                                if (success) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Cập nhật thông tin tài khoản thành công!',
+                                      ),
                                     ),
-                                  ),
-                                );
-                                // Tải lại thông tin
-                                await _loadManagerAndBankInfo();
-                              } else {
+                                  );
+                                  // Tải lại thông tin
+                                  await _loadManagerAndBankInfo();
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Không thể cập nhật thông tin tài khoản',
+                                      ),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                  setState(() => isLoadingBank = false);
+                                }
+                              } catch (e) {
+                                if (!mounted) return;
+                                setState(() => isLoadingBank = false);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'Không thể cập nhật thông tin tài khoản',
+                                      'Lỗi cập nhật tài khoản: $e',
                                     ),
                                     backgroundColor: Colors.red,
                                   ),
                                 );
-                                if (mounted) {
-                                  setState(() => isLoadingBank = false);
-                                }
                               }
                             },
                       style: ElevatedButton.styleFrom(

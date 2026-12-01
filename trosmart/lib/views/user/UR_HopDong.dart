@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 import '../../shared/api_constants.dart';
 import '../../shared/app_theme.dart';
+import '../../shared/pdf_download_helper.dart';
 import '../../logic/user/user_contract_controller.dart';
 import '../../logic/user/user_payment_controller.dart';
 import '../../logic/auth/auth_service.dart';
@@ -133,17 +131,13 @@ class UrHopDong extends StatelessWidget {
       );
 
       if (response.statusCode == 200) {
-        final directory = await getApplicationDocumentsDirectory();
-
         String phongStr =
             (controller.contract!['soPhong'] ??
                     controller.contract!['SoPhong'] ??
                     'Trong')
                 .toString();
-        final filePath = '${directory.path}/HopDong_Phong_$phongStr.pdf';
-
-        final File file = File(filePath);
-        await file.writeAsBytes(response.bodyBytes);
+        final fileName = 'HopDong_Phong_$phongStr.pdf';
+        await saveAndOpenPdf(response.bodyBytes, fileName);
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -152,7 +146,6 @@ class UrHopDong extends StatelessWidget {
               backgroundColor: Colors.green,
             ),
           );
-          await OpenFilex.open(filePath);
         }
       } else {
         if (context.mounted) {
@@ -213,7 +206,7 @@ class UrHopDong extends StatelessWidget {
 
           String trangThai =
               contract['trangThai']?.toString().trim() ?? "Chờ khách ký";
-          bool daKy = trangThai == "Đang hiệu lực";
+          bool daKy = trangThai == "Đang hiệu lực" || trangThai == "Đã ký";
           bool choKetThucSom = trangThai == "Chờ kết thúc sớm";
           bool isExpired = false;
           if (contract['ngayKetThuc'] != null) {
@@ -232,11 +225,16 @@ class UrHopDong extends StatelessWidget {
             child: Column(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
+                  child: RefreshIndicator(
+                    onRefresh: () => controller.loadContractFlow(
+                      preferredMaHopDong: controller.maHopDong,
                     ),
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -326,10 +324,10 @@ class UrHopDong extends StatelessWidget {
                         ),
                         const SizedBox(height: 24),
 
-                        // Minh chứng chữ ký kéo từ Supabase Storage nếu đã ký thành công
+                        // Minh chứng chữ ký kéo từ backend nếu đã ký thành công
                         if (daKy &&
-                            contract['urlChuKySupabase'] != null &&
-                            contract['urlChuKySupabase']
+                            (contract['urlChuKy'] ?? contract['urlChuKySupabase']) != null &&
+                            (contract['urlChuKy'] ?? contract['urlChuKySupabase'])
                                 .toString()
                                 .isNotEmpty) ...[
                           const Text(
@@ -353,13 +351,25 @@ class UrHopDong extends StatelessWidget {
                               color: const Color(0xFFF9FAFB),
                             ),
                             child: Image.network(
-                              contract['urlChuKySupabase'],
+                              ApiConstants.formatImageUrl(
+                                    (contract['urlChuKy'] ??
+                                            contract['urlChuKySupabase'])
+                                        .toString(),
+                                  ) ??
+                                  '',
                               fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Text(
+                                  'Không tải được ảnh chữ ký',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ),
                             ),
                           ),
                         ],
                         const SizedBox(height: 32),
                       ],
+                    ),
                     ),
                   ),
                 ),
@@ -888,7 +898,9 @@ class UrHopDong extends StatelessWidget {
                       );
 
                       if (success == true) {
-                        controller.loadContractFlow();
+                        await controller.loadContractFlow(
+                          preferredMaHopDong: controller.maHopDong,
+                        );
                       }
                     },
             ),

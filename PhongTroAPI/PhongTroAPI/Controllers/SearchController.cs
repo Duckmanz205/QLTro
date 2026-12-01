@@ -25,7 +25,7 @@ namespace PhongTroAPI.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> SearchPhong([FromQuery] string? keyword, [FromQuery] decimal? minPrice, [FromQuery] decimal? maxPrice)
         {
-            var results = await _searchRepo.SearchPhongAsync(keyword ?? "");
+            var results = await _searchRepo.SearchPhongAsync(keyword, minPrice, maxPrice);
             return Ok(results);
         }
 

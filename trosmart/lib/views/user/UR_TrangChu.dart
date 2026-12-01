@@ -4,6 +4,7 @@ import '../../logic/user/user_payment_controller.dart';
 import 'package:intl/intl.dart';
 import 'package:trosmart/services/thong_bao_service.dart';
 import 'package:trosmart/models/thong_bao.dart';
+import 'UR_VietQRPage.dart';
 
 class UserHomeScreen extends StatelessWidget {
   const UserHomeScreen({super.key});
@@ -30,7 +31,7 @@ class UserHomeScreen extends StatelessWidget {
                 _buildWelcomeSection(controller),
                 const SizedBox(height: 24),
                 if (controller.activeInvoice != null) ...[
-                  _buildPaymentHeroCard(controller),
+                  _buildPaymentHeroCard(context, controller),
                   const SizedBox(height: 32),
                   _buildOverviewBento(controller),
                   const SizedBox(height: 32),
@@ -76,7 +77,7 @@ class UserHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPaymentHeroCard(UserPaymentController controller) {
+  Widget _buildPaymentHeroCard(BuildContext context, UserPaymentController controller) {
     final invoice = controller.activeInvoice!;
     return Container(
       padding: const EdgeInsets.all(24),
@@ -136,7 +137,19 @@ class UserHomeScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton.icon(
-                  onPressed: invoice.trangThai == 'Đã thanh toán' ? null : () {},
+                  onPressed: invoice.trangThai == 'Đã thanh toán'
+                      ? null
+                      : () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (routeContext) => ChangeNotifierProvider.value(
+                                value: controller,
+                                child: UrVietQRPage(invoice: invoice),
+                              ),
+                            ),
+                          );
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF6750A4),
                     disabledBackgroundColor: const Color(0xFFE6E1E5),

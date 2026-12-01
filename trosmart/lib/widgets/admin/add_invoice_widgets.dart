@@ -29,6 +29,7 @@ class PageTitleSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final coSoName = context.watch<InvoiceController>().selectedCoSoName;
     return Row(
       children: [
         IconButton(
@@ -38,25 +39,28 @@ class PageTitleSection extends StatelessWidget {
           },
         ),
         const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Lập hóa đơn tháng',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Lập hóa đơn tháng',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            Text(
-              'Tháng ${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year} - Cơ sở Quận 7',
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 14,
+              Text(
+                'Tháng ${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year} - $coSoName',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -129,9 +133,54 @@ class _InvoiceFormCardState extends State<InvoiceFormCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const FormLabel(label: 'CƠ SỞ'),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int?>(
+            isExpanded: true,
+            decoration: InputDecoration(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Colors.black12),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Colors.black12),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: Color(0xFF6A3092)),
+              ),
+            ),
+            value: controller.selectedCoSoId,
+            icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF6A3092)),
+            items: [
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text(
+                  'Tất cả cơ sở',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+              ),
+              ...controller.availableCoSos.map((coSo) {
+                return DropdownMenuItem<int?>(
+                  value: coSo['id'] as int?,
+                  child: Text(
+                    coSo['name'].toString(),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                  ),
+                );
+              }),
+            ],
+            onChanged: (value) => controller.selectCoSo(value),
+          ),
+          const SizedBox(height: 20),
           const FormLabel(label: 'ĐỐI TƯỢNG THANH TOÁN'),
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
+            isExpanded: true,
             decoration: InputDecoration(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               border: OutlineInputBorder(
@@ -148,12 +197,19 @@ class _InvoiceFormCardState extends State<InvoiceFormCard> {
               ),
             ),
             hint: const Text('Chọn phòng', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-            value: controller.selectedRoomId,
+            value: controller.filteredRoomsForForm.any((r) => r['id'] == controller.selectedRoomId)
+                ? controller.selectedRoomId
+                : null,
             icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF6A3092)),
-            items: controller.availableRooms.map((room) {
+            items: controller.filteredRoomsForForm.map((room) {
               return DropdownMenuItem<int>(
-                value: room['id'],
-                child: Text(room['name'].toString(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                value: room['id'] as int?,
+                child: Text(
+                  room['name'].toString(),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
               );
             }).toList(),
             onChanged: (value) {

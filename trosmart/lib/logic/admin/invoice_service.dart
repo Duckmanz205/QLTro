@@ -226,14 +226,20 @@ class InvoiceService {
       );
       if (response.statusCode == 200) {
         final List data = response.data;
-        return data.map((room) => <String, dynamic>{
-          'id': room['maPhong'],
-          'name': 'Phòng ${room['soPhong']} - ${room['trangThai']}',
-          'soPhong': room['soPhong'] ?? '',
-          'trangThai': room['trangThai'] ?? '',
-          'soDienCu': 0.0, // Sẽ lấy từ hóa đơn tháng trước nếu có
-          'soNuocCu': 0.0,
-          'tienPhong': (room['giaThue'] ?? 0).toDouble(),
+        return data.map((room) {
+          final tenCoSo = (room['tenCoSo'] ?? '').toString().trim();
+          final coSoLabel = tenCoSo.isNotEmpty ? ' - $tenCoSo' : '';
+          return <String, dynamic>{
+            'id': room['maPhong'],
+            'maCoSo': room['maCoSo'],
+            'tenCoSo': tenCoSo,
+            'name': 'Phòng ${room['soPhong']}$coSoLabel (${room['trangThai']})',
+            'soPhong': room['soPhong'] ?? '',
+            'trangThai': room['trangThai'] ?? '',
+            'soDienCu': 0.0, // Sẽ lấy từ hóa đơn tháng trước nếu có
+            'soNuocCu': 0.0,
+            'tienPhong': (room['giaThue'] ?? 0).toDouble(),
+          };
         }).toList();
       }
       throw Exception('Không tải được danh sách phòng.');

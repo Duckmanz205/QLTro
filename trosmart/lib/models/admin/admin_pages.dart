@@ -11,5 +11,6 @@ class AdminPages {
   static const String baoCao = 'Báo cáo';
   static const String chat = 'Chat';
   static const String caiDat = 'Cài đặt';
+  static const String hoSoKhachThue = 'Hồ sơ khách thuê';
   static const String taiKhoan = 'Tài khoản';
 }

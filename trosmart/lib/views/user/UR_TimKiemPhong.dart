@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../logic/admin/phong_service.dart';
+import '../../logic/auth/auth_service.dart';
 import '../../models/admin/phong_view_model.dart';
 import '../../shared/api_constants.dart';
 import 'UR_ChiTietPhong.dart';
 import 'UR_DatLichXemPhong.dart';
+import 'UR_LichSuXemPhong.dart';
 class RoomSearchView extends StatefulWidget {
   const RoomSearchView({super.key});
 
@@ -279,7 +281,57 @@ class _RoomSearchViewState extends State<RoomSearchView> {
               fontWeight: FontWeight.w500,
             ),
           ),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: _openViewingHistory,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.history_rounded, color: Colors.white, size: 16),
+                  SizedBox(width: 6),
+                  Text(
+                    'Lịch sử xem phòng',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openViewingHistory() async {
+    final maKhach = await AuthService().getMaKhach();
+    if (!mounted) return;
+    if (maKhach == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng đăng nhập để xem lịch sử hẹn xem phòng!'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UrLichSuXemPhong(maKhach: maKhach),
       ),
     );
   }

@@ -51,22 +51,35 @@ class _UrChatState extends State<UrChat> {
     super.dispose();
   }
 
-  void _sendMessage() async {
-    if (_msgController.text.trim().isEmpty) return;
-    
+  Future<void> _sendMessage() async {
+    final content = _msgController.text.trim();
+    if (content.isEmpty) return;
+
     final newMsg = TinNhan(
       maTinNhan: 0,
       maNguoiGui: _maKhach,
       vaiTroNguoiGui: 'User',
       maNguoiNhan: widget.receiverId,
       vaiTroNguoiNhan: 'Admin',
-      noiDung: _msgController.text.trim(),
+      noiDung: content,
       ngayGui: DateTime.now().toIso8601String(),
       daDoc: false,
     );
 
-    _msgController.clear();
-    await _chatController.sendMessage(newMsg);
+    final success = await _chatController.sendMessage(newMsg);
+    if (!mounted) return;
+    if (success) {
+      _msgController.clear();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _chatController.errorMessage ?? 'Không thể gửi tin nhắn. Vui lòng thử lại!',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   String _formatTime(String? dateStr) {
