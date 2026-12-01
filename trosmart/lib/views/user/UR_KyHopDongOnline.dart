@@ -71,7 +71,7 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
   }
 
   //2. XỬ LÝ CHUYỂN ĐỔI BỨC VẼ THÀNH BYTES VÀ ĐẨY LÊN BACKEND LOCAL STORAGE
-  Future<String?> _uploadSignatureToSupabase() async {
+  Future<String?> _uploadSignatureToBackend() async {
     try {
       // Đợi một frame ngắn đảm bảo UI chữ ký đã được vẽ kết xuất hoàn chỉnh
       await Future.delayed(const Duration(milliseconds: 50));
@@ -205,10 +205,10 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
     setState(() => _isSubmitting = true);
 
     try {
-      // 1. Đẩy ảnh lên đám mây nhận link URL từ Supabase
-      String? publicUrl = await _uploadSignatureToSupabase();
+      // 1. Đẩy ảnh lên backend nhận link URL
+      String? publicUrl = await _uploadSignatureToBackend();
       if (publicUrl == null)
-        throw Exception("Đẩy bằng chứng chữ ký lên Supabase thất bại.");
+        throw Exception("Đẩy bằng chứng chữ ký lên hệ thống thất bại.");
 
       // Khóa công khai định danh giả lập thiết bị di động
       String devicePublicKey =
@@ -225,7 +225,8 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
         body: jsonEncode({
           "MaHopDong": widget
               .maHopDong, //BẮT BUỘC: Điền để vượt qua vòng check (id != dto.MaHopDong)
-          "UrlChuKySupabase": publicUrl, //Viết hoa chữ U theo DTO C#
+          "UrlChuKy": publicUrl, // Chuẩn hóa theo DTO C#
+          "UrlChuKySupabase": publicUrl, // Giữ để tương thích ngược
           "DevicePublicKey": devicePublicKey, //Viết hoa chữ D theo DTO C#
         }),
       );

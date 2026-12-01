@@ -326,10 +326,10 @@ class UrHopDong extends StatelessWidget {
                         ),
                         const SizedBox(height: 24),
 
-                        // Minh chứng chữ ký kéo từ Supabase Storage nếu đã ký thành công
+                        // Minh chứng chữ ký kéo từ backend nếu đã ký thành công
                         if (daKy &&
-                            contract['urlChuKySupabase'] != null &&
-                            contract['urlChuKySupabase']
+                            (contract['urlChuKy'] ?? contract['urlChuKySupabase']) != null &&
+                            (contract['urlChuKy'] ?? contract['urlChuKySupabase'])
                                 .toString()
                                 .isNotEmpty) ...[
                           const Text(
@@ -353,7 +353,7 @@ class UrHopDong extends StatelessWidget {
                               color: const Color(0xFFF9FAFB),
                             ),
                             child: Image.network(
-                              contract['urlChuKySupabase'],
+                              (contract['urlChuKy'] ?? contract['urlChuKySupabase']).toString(),
                               fit: BoxFit.contain,
                             ),
                           ),

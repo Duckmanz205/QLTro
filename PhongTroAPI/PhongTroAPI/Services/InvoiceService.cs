@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -87,7 +87,7 @@ public class InvoiceService : IInvoiceService
                 PhuPhi = h.PhuPhi ?? 0,
                 MoTaPhuPhi = h.MoTaPhuPhi,
                 TongTien = h.TongTien,
-                TrangThai = h.TrangThai ?? "Chưa thanh toán",
+                TrangThai = h.TrangThai ?? "ChÆ°a thanh toÃ¡n",
                 NgayLap = h.NgayLap.HasValue ? h.NgayLap.Value.ToString("yyyy-MM-dd") : null,
                 HanThanhToan = h.HanThanhToan.HasValue ? h.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
                 NgayThanhToan = h.NgayThanhToan.HasValue ? h.NgayThanhToan.Value.ToString("yyyy-MM-dd") : null,
@@ -138,7 +138,7 @@ public class InvoiceService : IInvoiceService
                 PhuPhi = h.PhuPhi ?? 0,
                 MoTaPhuPhi = h.MoTaPhuPhi,
                 TongTien = h.TongTien,
-                TrangThai = h.TrangThai ?? "Chưa thanh toán",
+                TrangThai = h.TrangThai ?? "ChÆ°a thanh toÃ¡n",
                 NgayLap = h.NgayLap.HasValue ? h.NgayLap.Value.ToString("yyyy-MM-dd") : null,
                 HanThanhToan = h.HanThanhToan.HasValue ? h.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
                 NgayThanhToan = h.NgayThanhToan.HasValue ? h.NgayThanhToan.Value.ToString("yyyy-MM-dd") : null,
@@ -186,7 +186,7 @@ public class InvoiceService : IInvoiceService
             PhuPhi = h.PhuPhi ?? 0,
             MoTaPhuPhi = h.MoTaPhuPhi,
             TongTien = h.TongTien,
-            TrangThai = h.TrangThai ?? "Chưa thanh toán",
+            TrangThai = h.TrangThai ?? "ChÆ°a thanh toÃ¡n",
             NgayLap = h.NgayLap.HasValue ? h.NgayLap.Value.ToString("yyyy-MM-dd") : null,
             HanThanhToan = h.HanThanhToan.HasValue ? h.HanThanhToan.Value.ToString("yyyy-MM-dd") : null,
             NgayThanhToan = h.NgayThanhToan.HasValue ? h.NgayThanhToan.Value.ToString("yyyy-MM-dd") : null,
@@ -200,7 +200,7 @@ public class InvoiceService : IInvoiceService
     public async Task<InvoiceDto> CreateInvoiceAsync(InvoiceCreateDto createDto)
     {
         var phong = await _phongRepo.GetByIdAsync(createDto.MaPhong);
-        if (phong == null) throw new Exception("Không tìm thấy phòng.");
+        if (phong == null) throw new Exception("KhÃ´ng tÃ¬m tháº¥y phÃ²ng.");
         
         var coSo = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
 
@@ -208,7 +208,7 @@ public class InvoiceService : IInvoiceService
         if (!maKhach.HasValue)
         {
             var hopDongs = await _hopDongRepo.GetAllAsync();
-            var hopDong = hopDongs.FirstOrDefault(hd => hd.MaPhong == createDto.MaPhong && hd.TrangThai == "Đang hiệu lực");
+            var hopDong = hopDongs.FirstOrDefault(hd => hd.MaPhong == createDto.MaPhong && hd.TrangThai == "Äang hiá»‡u lá»±c");
             if (hopDong != null)
             {
                 maKhach = hopDong.MaKhach;
@@ -240,7 +240,7 @@ public class InvoiceService : IInvoiceService
             PhuPhi = createDto.PhuPhi,
             MoTaPhuPhi = createDto.MoTaPhuPhi,
             TongTien = tongTien,
-            TrangThai = "Chưa thanh toán",
+            TrangThai = "ChÆ°a thanh toÃ¡n",
             NgayLap = DateOnly.FromDateTime(DateTime.Now),
             HanThanhToan = DateOnly.FromDateTime(DateTime.Now.AddDays(5))
         };
@@ -264,7 +264,7 @@ public class InvoiceService : IInvoiceService
         {
             var newChiSo = new ChiSoDienNuoc
             {
-                MaChiSo = await _counterRepo.GetNextSequenceValueAsync("chisodiennuoc_id"),
+                MaChiSo = await _counterRepo.GetNextSequenceValueAsync("chiso_id"),
                 MaPhong = createDto.MaPhong,
                 Thang = createDto.Thang,
                 Nam = createDto.Nam,
@@ -325,7 +325,7 @@ public class InvoiceService : IInvoiceService
         if (invoice == null) return false;
 
         invoice.TrangThai = updateDto.TrangThai;
-        if (updateDto.TrangThai == "Đã thanh toán")
+        if (updateDto.TrangThai == "ÄÃ£ thanh toÃ¡n")
         {
             invoice.NgayThanhToan = DateOnly.FromDateTime(DateTime.Now);
         }

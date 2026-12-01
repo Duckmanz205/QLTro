@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.Entities;
 using PhongTroAPI.Repositories.Mongo;
 using PhongTroAPI.Repositories.Redis;
@@ -21,6 +21,7 @@ namespace PhongTroAPI.Controllers
         private readonly KhachThueRepository _khachRepo;
         private readonly CounterRepository _counterRepo;
         private readonly NotificationRepository _notificationRepo;
+        private readonly ThongBaoRepository _thongBaoRepo;
 
         public SuCoController(
             SuCoRepository suCoRepo,
@@ -28,7 +29,8 @@ namespace PhongTroAPI.Controllers
             CoSoRepository coSoRepo,
             KhachThueRepository khachRepo,
             CounterRepository counterRepo,
-            NotificationRepository notificationRepo)
+            NotificationRepository notificationRepo,
+            ThongBaoRepository thongBaoRepo)
         {
             _suCoRepo = suCoRepo;
             _phongRepo = phongRepo;
@@ -36,6 +38,7 @@ namespace PhongTroAPI.Controllers
             _khachRepo = khachRepo;
             _counterRepo = counterRepo;
             _notificationRepo = notificationRepo;
+            _thongBaoRepo = thongBaoRepo;
         }
 
         [HttpGet]
@@ -88,7 +91,7 @@ namespace PhongTroAPI.Controllers
         {
             suCo.MaSuCo = await _counterRepo.GetNextSequenceValueAsync("suco_id");
             suCo.NgayBao = DateTime.Now;
-            suCo.TrangThai = "Chờ xử lý";
+            suCo.TrangThai = "Chá» xá»­ lÃ½";
             
             await _suCoRepo.CreateAsync(suCo);
             return CreatedAtAction("GetSuCo", new { id = suCo.MaSuCo }, suCo);
@@ -101,7 +104,7 @@ namespace PhongTroAPI.Controllers
             if (suCo == null) return NotFound();
 
             suCo.TrangThai = trangThai;
-            if (trangThai == "Đã hoàn thành")
+            if (trangThai == "ÄÃ£ hoÃ n thÃ nh")
             {
                 suCo.NgayXuLy = DateTime.Now;
             }
@@ -112,8 +115,8 @@ namespace PhongTroAPI.Controllers
             var thongBao = new ThongBao
             {
                 MaKhach = suCo.MaKhach,
-                TieuDe = $"Cập nhật sự cố: {suCo.TieuDe}",
-                NoiDung = $"Sự cố '{suCo.TieuDe}' của bạn đã được Admin chuyển sang trạng thái: {trangThai}.",
+                TieuDe = $"Cáº­p nháº­t sá»± cá»‘: {suCo.TieuDe}",
+                NoiDung = $"Sá»± cá»‘ '{suCo.TieuDe}' cá»§a báº¡n Ä‘Ã£ Ä‘Æ°á»£c Admin chuyá»ƒn sang tráº¡ng thÃ¡i: {trangThai}.",
                 NgayGui = DateTime.Now,
                 DaDoc = false,
             };
@@ -125,7 +128,7 @@ namespace PhongTroAPI.Controllers
         [HttpPost("upload-image")]
         public async Task<IActionResult> UploadImage(IFormFile file)
         {
-            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+            if (file == null || file.Length == 0) return BadRequest("File áº£nh khÃ´ng há»£p lá»‡");
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "su_co");
             Directory.CreateDirectory(folder);

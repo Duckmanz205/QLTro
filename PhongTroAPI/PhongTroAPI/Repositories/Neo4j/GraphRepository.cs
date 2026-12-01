@@ -21,7 +21,7 @@ namespace PhongTroAPI.Repositories.Neo4j
                 MATCH (k:KhachThue {id: $maKhach})-[:XEM]->(p:Phong)<-[:XEM]-(other:KhachThue)
                 MATCH (other)-[:XEM]->(rec:Phong)
                 WHERE NOT (k)-[:XEM]->(rec)
-                RETURN rec.id AS recommendedId
+                RETURN DISTINCT rec.id AS recommendedId
                 LIMIT 5";
                 
             var result = await session.RunAsync(query, new { maKhach });
@@ -29,9 +29,68 @@ namespace PhongTroAPI.Repositories.Neo4j
             
             await foreach (var record in result)
             {
-                recommendations.Add(record["recommendedId"].As<string>());
+                var val = record["recommendedId"];
+                if (val != null)
+                {
+                    recommendations.Add(val.ToString()!);
+                }
             }
+
+            // Fallback gợi ý phòng phổ biến nếu khách chưa xem phòng nào
+            if (recommendations.Count == 0)
+            {
+                var fallbackQuery = @"
+                    MATCH (p:Phong)
+                    OPTIONAL MATCH (p)<-[:XEM]-(k:KhachThue)
+                    RETURN p.id AS recommendedId, count(k) AS views
+                    ORDER BY views DESC
+                    LIMIT 5";
+                var fallbackResult = await session.RunAsync(fallbackQuery);
+                await foreach (var record in fallbackResult)
+                {
+                    var val = record["recommendedId"];
+                    if (val != null)
+                    {
+                        recommendations.Add(val.ToString()!);
+                    }
+                }
+            }
+
             return recommendations;
+        }
+
+        public async Task AddViewRelationAsync(int maKhach, int maPhong)
+        {
+            try
+            {
+                await using var session = _context.GetAsyncSession();
+                var query = @"
+                    MERGE (k:KhachThue {id: $maKhach})
+                    MERGE (p:Phong {id: $maPhong})
+                    MERGE (k)-[:XEM]->(p)";
+                await session.RunAsync(query, new { maKhach, maPhong });
+            }
+            catch
+            {
+                // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
+            }
+        }
+
+        public async Task AddRentRelationAsync(int maKhach, int maPhong)
+        {
+            try
+            {
+                await using var session = _context.GetAsyncSession();
+                var query = @"
+                    MERGE (k:KhachThue {id: $maKhach})
+                    MERGE (p:Phong {id: $maPhong})
+                    MERGE (k)-[:THUE]->(p)";
+                await session.RunAsync(query, new { maKhach, maPhong });
+            }
+            catch
+            {
+                // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PhongTroAPI.Entities;
 using PhongTroAPI.Repositories.Mongo;
@@ -48,8 +48,8 @@ namespace PhongTroAPI.Controllers
             var tatCaThongBao = await _thongBaoRepo.GetAllAsync();
             var results = tatCaThongBao
                 .Where(t => t.MaQuanLy == maQuanLy 
-                            && t.TieuDe != "Đặt lịch xem phòng thành công" 
-                            && (t.TieuDe == null || !t.TieuDe.StartsWith("Cập nhật sự cố")))
+                            && t.TieuDe != "Äáº·t lá»‹ch xem phÃ²ng thÃ nh cÃ´ng" 
+                            && (t.TieuDe == null || !t.TieuDe.StartsWith("Cáº­p nháº­t sá»± cá»‘")))
                 .OrderByDescending(t => t.NgayGui)
                 .ToList();
 
@@ -67,7 +67,7 @@ namespace PhongTroAPI.Controllers
 
             var tatCaThongBao = await _thongBaoRepo.GetAllAsync();
             var results = tatCaThongBao
-                .Where(t => t.MaKhach == maKhach && t.TieuDe != "Đặt lịch xem phòng mới")
+                .Where(t => t.MaKhach == maKhach && t.TieuDe != "Äáº·t lá»‹ch xem phÃ²ng má»›i")
                 .OrderByDescending(t => t.NgayGui)
                 .ToList();
 
@@ -78,12 +78,43 @@ namespace PhongTroAPI.Controllers
         public async Task<ActionResult<ThongBao>> PostThongBao(ThongBao thongBao)
         {
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
-            if (!int.TryParse(maQuanLyClaim, out int maQuanLy))
+            var maKhachClaim = User.FindFirst("MaKhach")?.Value;
+
+            if (int.TryParse(maQuanLyClaim, out int maQuanLy))
+            {
+                thongBao.MaQuanLy = maQuanLy;
+            }
+            else if (int.TryParse(maKhachClaim, out int maKhach))
+            {
+                thongBao.MaKhach = maKhach;
+                if (!thongBao.MaQuanLy.HasValue || thongBao.MaQuanLy.Value <= 0)
+                {
+                    var tatCaHopDong = await _hopDongRepo.GetAllAsync();
+                    var activeHd = tatCaHopDong.FirstOrDefault(h => h.MaKhach == maKhach && (h.TrangThai == "Đang hiệu lực" || h.TrangThai == "Còn hạn"));
+                    if (activeHd != null)
+                    {
+                        var phong = await _phongRepo.GetByIdAsync(activeHd.MaPhong);
+                        if (phong != null)
+                        {
+                            var coSo = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
+                            if (coSo != null && coSo.MaQuanLy.HasValue)
+                            {
+                                thongBao.MaQuanLy = coSo.MaQuanLy.Value;
+                            }
+                        }
+                    }
+                    if (!thongBao.MaQuanLy.HasValue || thongBao.MaQuanLy.Value <= 0)
+                    {
+                        thongBao.MaQuanLy = 1;
+                    }
+                }
+            }
+            else
             {
                 return Forbid();
             }
+
             thongBao.MaThongBao = await _counterRepo.GetNextSequenceValueAsync("thongbao_id");
-            thongBao.MaQuanLy = maQuanLy;
             thongBao.NgayGui = System.DateTime.Now;
             
             await _thongBaoRepo.CreateAsync(thongBao);
@@ -105,7 +136,7 @@ namespace PhongTroAPI.Controllers
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             var tatCaKhach = await _khachRepo.GetAllAsync();
 
-            var hopDongs = tatCaHopDong.Where(hd => hd.TrangThai == "Đang hiệu lực" || hd.TrangThai == "Đã ký").ToList();
+            var hopDongs = tatCaHopDong.Where(hd => hd.TrangThai == "Äang hiá»‡u lá»±c" || hd.TrangThai == "ÄÃ£ kÃ½").ToList();
             
             var results = new List<object>();
 

@@ -1117,7 +1117,7 @@ class _EditCoSoViewState extends State<EditCoSoView> {
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           content: const Text(
-            'Bạn có chắc chắn muốn xóa vĩnh viễn bức ảnh này khỏi hệ thống và cả bộ nhớ Cloud Supabase không?',
+            'Bạn có chắc chắn muốn xóa vĩnh viễn bức ảnh này khỏi hệ thống không?',
           ),
           actions: [
             TextButton(

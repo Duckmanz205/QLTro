@@ -146,9 +146,14 @@ namespace PhongTroAPI.Controllers
             if (request.MatKhau != taiKhoan.MatKhau)
                 return Unauthorized(new { message = "Tên đăng nhập hoặc mật khẩu không đúng" });
 
-            var trangThai = string.IsNullOrWhiteSpace(taiKhoan.TrangThai) ? "Hoạt động" : taiKhoan.TrangThai;
-            if (trangThai != "Hoạt động")
+            var trangThai = taiKhoan.TrangThai?.Trim();
+            if (!string.IsNullOrWhiteSpace(trangThai) && 
+                (trangThai.Contains("Khóa", StringComparison.OrdinalIgnoreCase) || 
+                 trangThai.Contains("Khoa", StringComparison.OrdinalIgnoreCase) || 
+                 trangThai.Equals("Locked", StringComparison.OrdinalIgnoreCase)))
+            {
                 return StatusCode(403, new { message = "Tài khoản đã bị khóa" });
+            }
 
             string hoTen = taiKhoan.TenDangNhap;
             if (taiKhoan.MaKhach.HasValue)

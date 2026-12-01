@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.DTOs;
 using PhongTroAPI.Entities;
@@ -106,7 +106,7 @@ namespace PhongTroAPI.Controllers
         public async Task<IActionResult> GetDetail(int id)
         {
             var p = await _phongRepo.GetByIdAsync(id);
-            if (p == null) return NotFound("Không tìm thấy phòng");
+            if (p == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng");
 
             var cs = await _coSoRepo.GetByIdAsync(p.MaCoSo);
             
@@ -168,7 +168,7 @@ namespace PhongTroAPI.Controllers
                     p.TienIches.Any(t => t.TenTienIch != null && t.TenTienIch.ToLower().Contains(keyword)));
             }
 
-            if (!string.IsNullOrWhiteSpace(status) && status != "Tất cả")
+            if (!string.IsNullOrWhiteSpace(status) && status != "Táº¥t cáº£")
             {
                 query = query.Where(p => p.TrangThai == status);
             }
@@ -209,7 +209,7 @@ namespace PhongTroAPI.Controllers
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             
-            var phongs = tatCaPhong.Where(p => p.TrangThai == "Trống");
+            var phongs = tatCaPhong.Where(p => p.TrangThai == "Trá»‘ng");
 
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
             if (int.TryParse(maQuanLyClaim, out int maQuanLyToken))
@@ -258,7 +258,7 @@ namespace PhongTroAPI.Controllers
         public async Task<IActionResult> GetDetailFull(int id)
         {
             var p = await _phongRepo.GetByIdAsync(id);
-            if (p == null) return NotFound("Không tìm thấy phòng");
+            if (p == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng");
 
             var cs = await _coSoRepo.GetByIdAsync(p.MaCoSo);
             
@@ -300,24 +300,24 @@ namespace PhongTroAPI.Controllers
         public async Task<IActionResult> Create([FromBody] PhongUpsertDto model)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
-            if (string.IsNullOrWhiteSpace(model.SoPhong)) return BadRequest("Số phòng không được trống");
-            if (model.GiaThue <= 0) return BadRequest("Giá thuê phải > 0");
+            if (string.IsNullOrWhiteSpace(model.SoPhong)) return BadRequest("Sá»‘ phÃ²ng khÃ´ng Ä‘Æ°á»£c trá»‘ng");
+            if (model.GiaThue <= 0) return BadRequest("GiÃ¡ thuÃª pháº£i > 0");
 
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
             if (string.IsNullOrEmpty(maQuanLyClaim) || !int.TryParse(maQuanLyClaim, out int maQuanLy))
             {
-                return Unauthorized("Không tìm thấy mã người quản lý hợp lệ trong token.");
+                return Unauthorized("KhÃ´ng tÃ¬m tháº¥y mÃ£ ngÆ°á»i quáº£n lÃ½ há»£p lá»‡ trong token.");
             }
 
             var coSo = await _coSoRepo.GetByIdAsync(model.MaCoSo);
-            if (coSo == null) return BadRequest("Mã cơ sở không tồn tại");
-            if (coSo.MaQuanLy != maQuanLy) return Forbid("Cơ sở không thuộc quyền quản lý của bạn.");
+            if (coSo == null) return BadRequest("MÃ£ cÆ¡ sá»Ÿ khÃ´ng tá»“n táº¡i");
+            if (coSo.MaQuanLy != maQuanLy) return Forbid("CÆ¡ sá»Ÿ khÃ´ng thuá»™c quyá»n quáº£n lÃ½ cá»§a báº¡n.");
 
             var soPhongTrim = model.SoPhong.Trim();
             var tatCaPhong = await _phongRepo.GetAllAsync();
             if (tatCaPhong.Any(p => p.MaCoSo == model.MaCoSo && p.SoPhong == soPhongTrim))
             {
-                return BadRequest("Số phòng đã tồn tại trong cơ sở này");
+                return BadRequest("Sá»‘ phÃ²ng Ä‘Ã£ tá»“n táº¡i trong cÆ¡ sá»Ÿ nÃ y");
             }
 
             var newMaPhong = await _counterRepo.GetNextSequenceValueAsync("phong_id");
@@ -377,26 +377,26 @@ namespace PhongTroAPI.Controllers
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
             if (string.IsNullOrEmpty(maQuanLyClaim) || !int.TryParse(maQuanLyClaim, out int maQuanLy))
             {
-                return Unauthorized("Không tìm thấy mã người quản lý hợp lệ trong token.");
+                return Unauthorized("KhÃ´ng tÃ¬m tháº¥y mÃ£ ngÆ°á»i quáº£n lÃ½ há»£p lá»‡ trong token.");
             }
 
             var phong = await _phongRepo.GetByIdAsync(id);
-            if (phong == null) return NotFound("Không tìm thấy phòng");
+            if (phong == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng");
 
             var oldCoSo = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
             if (oldCoSo == null || oldCoSo.MaQuanLy != maQuanLy) return Forbid();
 
             var targetCoSo = await _coSoRepo.GetByIdAsync(model.MaCoSo);
-            if (targetCoSo == null) return BadRequest("Cơ sở đích không tồn tại");
-            if (targetCoSo.MaQuanLy != maQuanLy) return Forbid("Cơ sở đích không thuộc quyền quản lý của bạn.");
+            if (targetCoSo == null) return BadRequest("CÆ¡ sá»Ÿ Ä‘Ã­ch khÃ´ng tá»“n táº¡i");
+            if (targetCoSo.MaQuanLy != maQuanLy) return Forbid("CÆ¡ sá»Ÿ Ä‘Ã­ch khÃ´ng thuá»™c quyá»n quáº£n lÃ½ cá»§a báº¡n.");
 
-            if (model.GiaThue <= 0) return BadRequest("Giá thuê không hợp lệ");
+            if (model.GiaThue <= 0) return BadRequest("GiÃ¡ thuÃª khÃ´ng há»£p lá»‡");
 
             var soPhongTrim = model.SoPhong.Trim();
             var tatCaPhong = await _phongRepo.GetAllAsync();
             if (tatCaPhong.Any(p => p.MaPhong != id && p.MaCoSo == model.MaCoSo && p.SoPhong == soPhongTrim))
             {
-                return BadRequest("Số phòng đã tồn tại trong cơ sở này");
+                return BadRequest("Sá»‘ phÃ²ng Ä‘Ã£ tá»“n táº¡i trong cÆ¡ sá»Ÿ nÃ y");
             }
 
             phong.MaCoSo = model.MaCoSo;
@@ -451,12 +451,12 @@ namespace PhongTroAPI.Controllers
             }
 
             var phong = await _phongRepo.GetByIdAsync(id);
-            if (phong == null) return NotFound("Không tìm thấy phòng");
+            if (phong == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng");
 
             var cs = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
             if (cs == null || cs.MaQuanLy != maQuanLy) return Forbid();
 
-            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+            if (file == null || file.Length == 0) return BadRequest("File áº£nh khÃ´ng há»£p lá»‡");
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "phong");
             Directory.CreateDirectory(folder);
@@ -526,12 +526,12 @@ phong.HinhAnhPhongs.Add(image);
             }
 
             var phong = await _phongRepo.GetByIdAsync(id);
-            if (phong == null) return NotFound("Không tìm thấy phòng");
+            if (phong == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng");
 
             var cs = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
             if (cs == null || cs.MaQuanLy != maQuanLy) return Forbid();
 
-            if (dto == null || string.IsNullOrWhiteSpace(dto.Url)) return BadRequest("URL ảnh không hợp lệ");
+            if (dto == null || string.IsNullOrWhiteSpace(dto.Url)) return BadRequest("URL áº£nh khÃ´ng há»£p lá»‡");
 
             phong.HinhAnhPhongs.Clear();
 
@@ -560,7 +560,7 @@ phong.HinhAnhPhongs.Add(image);
             }
 
             var phong = await _phongRepo.GetByIdAsync(id);
-            if (phong == null) return NotFound("Không tìm thấy phòng");
+            if (phong == null) return NotFound("KhÃ´ng tÃ¬m tháº¥y phÃ²ng");
 
             var cs = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
             if (cs == null || cs.MaQuanLy != maQuanLy) return Forbid();
@@ -571,7 +571,7 @@ phong.HinhAnhPhongs.Add(image);
             // Note: If SearchRepository has a Delete method we would call it here. 
             // Assuming no such method yet in this minimalist NoSQL approach, or we can just ignore.
 
-            return Ok("Đã xóa phòng");
+            return Ok("ÄÃ£ xÃ³a phÃ²ng");
         }
 
         [HttpGet("filter")]
@@ -638,7 +638,7 @@ phong.HinhAnhPhongs.Add(image);
         [HttpPost("tien-ich")]
         public async Task<IActionResult> CreateTienIch([FromBody] TienIchCreateDto model)
         {
-            if (string.IsNullOrWhiteSpace(model.TenTienIch)) return BadRequest("Tên tiện ích không được trống");
+            if (string.IsNullOrWhiteSpace(model.TenTienIch)) return BadRequest("TÃªn tiá»‡n Ã­ch khÃ´ng Ä‘Æ°á»£c trá»‘ng");
 
             var ten = model.TenTienIch.Trim();
             var allTienIch = await _tienIchRepo.GetAllAsync();
@@ -667,7 +667,7 @@ phong.HinhAnhPhongs.Add(image);
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             
-            var phongs = tatCaPhong.Where(p => p.TrangThai == "Trống").OrderBy(p => p.MaPhong);
+            var phongs = tatCaPhong.Where(p => p.TrangThai == "Trá»‘ng").OrderBy(p => p.MaPhong);
 
             var result = new List<object>();
             foreach (var p in phongs)

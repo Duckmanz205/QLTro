@@ -251,7 +251,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // Beautiful Real Receipt Container from Supabase Storage
+                // Beautiful Real Receipt Container from Backend Storage
                 
                 GestureDetector(
                   onTap: () => _showReceiptPreviewDialog(context, inv),
@@ -459,7 +459,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
                   ],
                 ),
                 
-                // Hiển thị ảnh chụp hóa đơn giao dịch thực tế từ Supabase Storage
+                // Hiển thị ảnh chụp hóa đơn giao dịch thực tế từ Cloud/Backend Storage
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   height: 320,
