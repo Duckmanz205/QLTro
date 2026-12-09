@@ -1,0 +1,8 @@
+{"index": {"_index": "co_so_geo", "_id": "1"}}
+{"id": 1, "tenCoSo": "KTX Sinh Viên A", "diaChi": "Quận 1", "loaiHinh": "KTX", "danhGia": 4.5, "location": {"lat": 10.759842459095909, "lon": 106.69904139371432}, "tienIch": ["Wifi", "Chỗ để xe", "Camera", "Giặt đồ", "Bảo vệ"]}
+{"index": {"_index": "co_so_geo", "_id": "2"}}
+{"id": 2, "tenCoSo": "Nhà trọ Trung Tâm B", "diaChi": "Quận 3", "loaiHinh": "Nhà trọ", "danhGia": 4.2, "location": {"lat": 10.7868, "lon": 106.6822}, "tienIch": ["Wifi", "Chỗ để xe", "Camera"]}
+{"index": {"_index": "co_so_geo", "_id": "3"}}
+{"id": 3, "tenCoSo": "Chung cư mini C", "diaChi": "Thủ Đức", "loaiHinh": "Chung cư", "danhGia": 4.7, "location": {"lat": 10.8506, "lon": 106.7719}, "tienIch": ["Wifi", "Máy lạnh", "Chỗ để xe", "Camera", "Tủ lạnh", "Nội thất", "Bảo vệ"]}
+{"index": {"_index": "co_so_geo", "_id": "5"}}
+{"id": 5, "tenCoSo": "Nhà trọ Bến Thành D", "diaChi": "111 Nguyễn Thái Bình, Quận 1", "loaiHinh": "Nhà trọ", "danhGia": 4.5, "location": {"lat": 10.775654529488586, "lon": 106.70153376752974}, "tienIch": ["Máy lạnh", "Gym"]}

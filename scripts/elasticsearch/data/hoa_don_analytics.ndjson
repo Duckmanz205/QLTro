@@ -1,0 +1,92 @@
+{"index": {"_index": "hoa_don_analytics", "_id": "1"}}
+{"id": 1, "maPhong": 2, "maCoSo": 1, "tongTien": 2702500.0, "daThanhToan": 2702500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "2"}}
+{"id": 2, "maPhong": 12, "maCoSo": 2, "tongTien": 2550500.0, "daThanhToan": 2550500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "3"}}
+{"id": 3, "maPhong": 24, "maCoSo": 3, "tongTien": 4198500.0, "daThanhToan": 4198500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "4"}}
+{"id": 4, "maPhong": 5, "maCoSo": 1, "tongTien": 3446500.0, "daThanhToan": 3446500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "5"}}
+{"id": 5, "maPhong": 8, "maCoSo": 1, "tongTien": 4614500.0, "daThanhToan": 4614500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "6"}}
+{"id": 6, "maPhong": 15, "maCoSo": 2, "tongTien": 3362500.0, "daThanhToan": 3362500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "7"}}
+{"id": 7, "maPhong": 20, "maCoSo": 3, "tongTien": 3010500.0, "daThanhToan": 3010500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "8"}}
+{"id": 8, "maPhong": 22, "maCoSo": 3, "tongTien": 3658500.0, "daThanhToan": 3658500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-06-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "9"}}
+{"id": 9, "maPhong": 2, "maCoSo": 1, "tongTien": 2702500.0, "daThanhToan": 2702500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "10"}}
+{"id": 10, "maPhong": 12, "maCoSo": 2, "tongTien": 2550500.0, "daThanhToan": 2550500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "11"}}
+{"id": 11, "maPhong": 24, "maCoSo": 3, "tongTien": 4198500.0, "daThanhToan": 4198500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "12"}}
+{"id": 12, "maPhong": 5, "maCoSo": 1, "tongTien": 3446500.0, "daThanhToan": 3446500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "13"}}
+{"id": 13, "maPhong": 8, "maCoSo": 1, "tongTien": 4614500.0, "daThanhToan": 4614500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "14"}}
+{"id": 14, "maPhong": 15, "maCoSo": 2, "tongTien": 3362500.0, "daThanhToan": 3362500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "15"}}
+{"id": 15, "maPhong": 20, "maCoSo": 3, "tongTien": 3010500.0, "daThanhToan": 3010500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "16"}}
+{"id": 16, "maPhong": 22, "maCoSo": 3, "tongTien": 3658500.0, "daThanhToan": 3658500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-07-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "17"}}
+{"id": 17, "maPhong": 2, "maCoSo": 1, "tongTien": 2752500.0, "daThanhToan": 2752500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "18"}}
+{"id": 18, "maPhong": 12, "maCoSo": 2, "tongTien": 2550500.0, "daThanhToan": 2550500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "19"}}
+{"id": 19, "maPhong": 24, "maCoSo": 3, "tongTien": 4248500.0, "daThanhToan": 4248500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "20"}}
+{"id": 20, "maPhong": 5, "maCoSo": 1, "tongTien": 3446500.0, "daThanhToan": 3446500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "21"}}
+{"id": 21, "maPhong": 8, "maCoSo": 1, "tongTien": 4664500.0, "daThanhToan": 4664500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "22"}}
+{"id": 22, "maPhong": 15, "maCoSo": 2, "tongTien": 3362500.0, "daThanhToan": 3362500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "23"}}
+{"id": 23, "maPhong": 20, "maCoSo": 3, "tongTien": 3060500.0, "daThanhToan": 3060500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "24"}}
+{"id": 24, "maPhong": 22, "maCoSo": 3, "tongTien": 3658500.0, "daThanhToan": 3658500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-08-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "25"}}
+{"id": 25, "maPhong": 2, "maCoSo": 1, "tongTien": 2702500.0, "daThanhToan": 2702500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "26"}}
+{"id": 26, "maPhong": 12, "maCoSo": 2, "tongTien": 2550500.0, "daThanhToan": 2550500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "27"}}
+{"id": 27, "maPhong": 24, "maCoSo": 3, "tongTien": 4198500.0, "daThanhToan": 4198500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "28"}}
+{"id": 28, "maPhong": 5, "maCoSo": 1, "tongTien": 3446500.0, "daThanhToan": 3446500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "29"}}
+{"id": 29, "maPhong": 8, "maCoSo": 1, "tongTien": 4614500.0, "daThanhToan": 4614500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "30"}}
+{"id": 30, "maPhong": 15, "maCoSo": 2, "tongTien": 3362500.0, "daThanhToan": 3362500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "31"}}
+{"id": 31, "maPhong": 20, "maCoSo": 3, "tongTien": 3010500.0, "daThanhToan": 3010500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "32"}}
+{"id": 32, "maPhong": 22, "maCoSo": 3, "tongTien": 3658500.0, "daThanhToan": 3658500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-09-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "33"}}
+{"id": 33, "maPhong": 2, "maCoSo": 1, "tongTien": 2702500.0, "daThanhToan": 2702500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "34"}}
+{"id": 34, "maPhong": 12, "maCoSo": 2, "tongTien": 2550500.0, "daThanhToan": 2550500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "35"}}
+{"id": 35, "maPhong": 24, "maCoSo": 3, "tongTien": 4198500.0, "daThanhToan": 4198500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "36"}}
+{"id": 36, "maPhong": 5, "maCoSo": 1, "tongTien": 3446500.0, "daThanhToan": 0.0, "conNo": 3446500.0, "trangThai": 0, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "37"}}
+{"id": 37, "maPhong": 8, "maCoSo": 1, "tongTien": 4614500.0, "daThanhToan": 0.0, "conNo": 4614500.0, "trangThai": 0, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "38"}}
+{"id": 38, "maPhong": 15, "maCoSo": 2, "tongTien": 3362500.0, "daThanhToan": 0.0, "conNo": 3362500.0, "trangThai": 0, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "39"}}
+{"id": 39, "maPhong": 20, "maCoSo": 3, "tongTien": 3010500.0, "daThanhToan": 3010500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "40"}}
+{"id": 40, "maPhong": 22, "maCoSo": 3, "tongTien": 3658500.0, "daThanhToan": 0.0, "conNo": 3658500.0, "trangThai": 0, "ngayLap": "2026-10-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "41"}}
+{"id": 41, "maPhong": 2, "maCoSo": 1, "tongTien": 2702500.0, "daThanhToan": 0.0, "conNo": 2702500.0, "trangThai": 0, "ngayLap": "2026-11-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "42"}}
+{"id": 42, "maPhong": 12, "maCoSo": 2, "tongTien": 2550500.0, "daThanhToan": 0.0, "conNo": 2550500.0, "trangThai": 0, "ngayLap": "2026-11-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "43"}}
+{"id": 43, "maPhong": 24, "maCoSo": 3, "tongTien": 4198500.0, "daThanhToan": 4198500.0, "conNo": 0.0, "trangThai": 1, "ngayLap": "2026-11-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "44"}}
+{"id": 44, "maPhong": 5, "maCoSo": 1, "tongTien": 3446500.0, "daThanhToan": 0.0, "conNo": 3446500.0, "trangThai": 0, "ngayLap": "2026-11-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "45"}}
+{"id": 45, "maPhong": 8, "maCoSo": 1, "tongTien": 4614500.0, "daThanhToan": 0.0, "conNo": 4614500.0, "trangThai": 0, "ngayLap": "2026-11-28T00:00:00Z"}
+{"index": {"_index": "hoa_don_analytics", "_id": "46"}}
+{"id": 46, "maPhong": 15, "maCoSo": 2, "tongTien": 3362500.0, "daThanhToan": 0.0, "conNo": 3362500.0, "trangThai": 0, "ngayLap": "2026-11-28T00:00:00Z"}

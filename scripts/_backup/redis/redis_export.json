@@ -1,0 +1,263 @@
+[
+    {
+        "key":  "session:demo_token_admin",
+        "type":  "string",
+        "pttl":  604798978,
+        "value":  "1"
+    },
+    {
+        "key":  "otp:nguyenvanan@gmail.com",
+        "type":  "string",
+        "pttl":  298549,
+        "value":  "482910"
+    },
+    {
+        "key":  "online:users",
+        "type":  "set",
+        "pttl":  -1,
+        "value":  [
+                      "1",
+                      "2",
+                      "4",
+                      "7",
+                      "10",
+                      "11"
+                  ]
+    },
+    {
+        "key":  "notifications:4",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 5, \"MaKhach\": 4, \"TieuDe\": \"Cảnh báo hóa đơn quá hạn\", \"NoiDung\": \"Hóa đơn tháng 10/2026 phòng A105 đã quá hạn thanh toán.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-10T08:30:00Z\"}"
+    },
+    {
+        "key":  "notifications:5",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 6, \"MaKhach\": 5, \"TieuDe\": \"Thông báo tiền phòng tháng 11\", \"NoiDung\": \"Vui lòng thanh toán hóa đơn tháng 11/2026 cho phòng A108.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-28T10:10:00Z\"}"
+    },
+    {
+        "key":  "session:demo_token_khach1",
+        "type":  "string",
+        "pttl":  604796859,
+        "value":  "2"
+    },
+    {
+        "key":  "session:demo_token_khach3",
+        "type":  "string",
+        "pttl":  604796469,
+        "value":  "5"
+    },
+    {
+        "key":  "notifications:8",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 9, \"MaKhach\": 8, \"TieuDe\": \"Tiếp nhận yêu cầu trả phòng sớm\", \"NoiDung\": \"Quản lý đã tiếp nhận đề nghị kết thúc sớm hợp đồng phòng C104.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-19T14:00:00Z\"}"
+    },
+    {
+        "key":  "cache:phong:2",
+        "type":  "hash",
+        "pttl":  595665,
+        "value":  [
+                      "MaPhong",
+                      "2",
+                      "SoPhong",
+                      "A102",
+                      "MaCoSo",
+                      "1",
+                      "GiaThue",
+                      "2200000.0",
+                      "TrangThai",
+                      "Đang thuê",
+                      "LuotXem",
+                      "16"
+                  ]
+    },
+    {
+        "key":  "cache:phong:3",
+        "type":  "hash",
+        "pttl":  595265,
+        "value":  [
+                      "MaPhong",
+                      "3",
+                      "SoPhong",
+                      "A103",
+                      "MaCoSo",
+                      "1",
+                      "GiaThue",
+                      "2500000.0",
+                      "TrangThai",
+                      "Trống",
+                      "LuotXem",
+                      "19"
+                  ]
+    },
+    {
+        "key":  "notifications:10",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 10, \"MaKhach\": 10, \"TieuDe\": \"Xác nhận lịch xem phòng A101\", \"NoiDung\": \"Mời bạn đến xem phòng A101 vào 09:30 ngày 20/11.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-18T16:00:00Z\"}"
+    },
+    {
+        "key":  "phong:luotxem",
+        "type":  "zset",
+        "pttl":  -1,
+        "value":  [
+                      "phong:16",
+                      "12",
+                      "phong:9",
+                      "15",
+                      "phong:21",
+                      "18",
+                      "phong:19",
+                      "22",
+                      "phong:2",
+                      "25",
+                      "phong:13",
+                      "29",
+                      "phong:11",
+                      "31",
+                      "phong:7",
+                      "35",
+                      "phong:3",
+                      "42",
+                      "phong:1",
+                      "48"
+                  ]
+    },
+    {
+        "key":  "notifications:3",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 4, \"MaKhach\": 3, \"TieuDe\": \"Xử lý sự cố hoàn tất\", \"NoiDung\": \"Đèn cảm biến hành lang trước phòng C106 đã được thay mới.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-06T09:15:00Z\"}"
+    },
+    {
+        "key":  "notifications:7",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 8, \"MaKhach\": 7, \"TieuDe\": \"Thông báo ghi chỉ số điện nước\", \"NoiDung\": \"Chỉ số điện nước tháng 11/2026 phòng C102 đã được cập nhật.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-28T11:00:00Z\"}"
+    },
+    {
+        "key":  "session:demo_token_khach2",
+        "type":  "string",
+        "pttl":  604793154,
+        "value":  "3"
+    },
+    {
+        "key":  "notifications:2",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 3, \"MaKhach\": 2, \"TieuDe\": \"Nhắc thanh toán tiền phòng\", \"NoiDung\": \"Hóa đơn tháng 11/2026 phòng B102 đang chờ duyệt chứng từ.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-29T08:00:00Z\"}"
+    },
+    {
+        "key":  "cache:phong:4",
+        "type":  "hash",
+        "pttl":  592185,
+        "value":  [
+                      "MaPhong",
+                      "4",
+                      "SoPhong",
+                      "A104",
+                      "MaCoSo",
+                      "1",
+                      "GiaThue",
+                      "3000000.0",
+                      "TrangThai",
+                      "Bảo trì",
+                      "LuotXem",
+                      "22"
+                  ]
+    },
+    {
+        "key":  "notifications:6",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 7, \"MaKhach\": 6, \"TieuDe\": \"Cập nhật tiến độ sửa Wifi\", \"NoiDung\": \"Kỹ thuật viên đang kiểm tra bộ phát tầng 2 khu nhà trọ B.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-21T09:00:00Z\"}"
+    },
+    {
+        "key":  "notifications:1",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  [
+                      "{\"MaThongBao\": 2, \"MaKhach\": 1, \"TieuDe\": \"Xác nhận lịch hẹn xem phòng\", \"NoiDung\": \"Yêu cầu xem phòng A107 lúc 10:00 ngày 12/10 đã được xác nhận.\", \"DaDoc\": true, \"NgayGui\": \"2026-10-10T09:00:00Z\"}",
+                      "{\"MaThongBao\": 1, \"MaKhach\": 1, \"TieuDe\": \"Thông báo hóa đơn tháng 11/2026\", \"NoiDung\": \"Hóa đơn phòng A102 đã được lập, vui lòng kiểm tra và thanh toán trước 05/12.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-28T10:05:00Z\"}"
+                  ]
+    },
+    {
+        "key":  "khach:dangthue",
+        "type":  "set",
+        "pttl":  -1,
+        "value":  [
+                      "1",
+                      "2",
+                      "3",
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8"
+                  ]
+    },
+    {
+        "key":  "otp:tranthibich@gmail.com",
+        "type":  "string",
+        "pttl":  290364,
+        "value":  "739204"
+    },
+    {
+        "key":  "cache:phong:5",
+        "type":  "hash",
+        "pttl":  589937,
+        "value":  [
+                      "MaPhong",
+                      "5",
+                      "SoPhong",
+                      "A105",
+                      "MaCoSo",
+                      "1",
+                      "GiaThue",
+                      "2800000.0",
+                      "TrangThai",
+                      "Đang thuê",
+                      "LuotXem",
+                      "25"
+                  ]
+    },
+    {
+        "key":  "notifications:11",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 11, \"MaKhach\": 11, \"TieuDe\": \"Phòng phù hợp mới mở\", \"NoiDung\": \"Phòng B106 diện tích rộng vừa trống, mời bạn tham khảo.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-21T10:00:00Z\"}"
+    },
+    {
+        "key":  "notifications:12",
+        "type":  "list",
+        "pttl":  -1,
+        "value":  "{\"MaThongBao\": 12, \"MaKhach\": 12, \"TieuDe\": \"Lịch bảo trì hệ thống nước\", \"NoiDung\": \"Khu Chung cư mini C bảo trì bồn nước từ 14h-16h Chủ nhật.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-15T08:00:00Z\"}"
+    },
+    {
+        "key":  "cache:phong:trong",
+        "type":  "string",
+        "pttl":  588745,
+        "value":  "[{\"MaPhong\": 1, \"SoPhong\": \"A101\", \"MaCoSo\": 1, \"GiaThue\": 2000000.0}, {\"MaPhong\": 3, \"SoPhong\": \"A103\", \"MaCoSo\": 1, \"GiaThue\": 2500000.0}, {\"MaPhong\": 6, \"SoPhong\": \"A106\", \"MaCoSo\": 1, \"GiaThue\": 1800000.0}, {\"MaPhong\": 7, \"SoPhong\": \"A107\", \"MaCoSo\": 1, \"GiaThue\": 3500000.0}, {\"MaPhong\": 9, \"SoPhong\": \"A109\", \"MaCoSo\": 1, \"GiaThue\": 2200000.0}, {\"MaPhong\": 10, \"SoPhong\": \"A110\", \"MaCoSo\": 1, \"GiaThue\": 4500000.0}]"
+    },
+    {
+        "key":  "cache:phong:1",
+        "type":  "hash",
+        "pttl":  588337,
+        "value":  [
+                      "MaPhong",
+                      "1",
+                      "SoPhong",
+                      "A101",
+                      "MaCoSo",
+                      "1",
+                      "GiaThue",
+                      "2000000.0",
+                      "TrangThai",
+                      "Trống",
+                      "LuotXem",
+                      "13"
+                  ]
+    }
+]

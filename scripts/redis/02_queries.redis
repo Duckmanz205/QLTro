@@ -1,0 +1,90 @@
+# ============================================================================
+# HỆ CSDL: Redis 7.2 (Key-Value / In-Memory Store)
+# MỤC 5.4 & 5.5: TRUY VẤN CƠ BẢN VÀ TRUY VẤN NÂNG CAO
+# Lưu ý: Các thao tác ghi/xóa dùng key tạm hoặc khôi phục lại để chạy lặp lại nhiều lần.
+# ============================================================================
+
+# =================================================================
+# MỤC 5.4: TRUY VẤN CƠ BẢN (REDIS)
+# =================================================================
+
+# [RD-B01] Nghiệp vụ: Lưu và kiểm tra phiên đăng nhập của người dùng với thời gian hết hạn
+SET session:demo_temp "1" EX 3600
+GET session:demo_temp
+
+# [RD-B02] Nghiệp vụ: Đọc thông tin chi tiết phòng từ cache Hash và tăng bộ đếm lượt xem
+HGETALL cache:phong:1
+HINCRBY cache:phong:1 LuotXem 1
+HGET cache:phong:1 LuotXem
+HINCRBY cache:phong:1 LuotXem -1
+
+# [RD-B03] Nghiệp vụ: Lấy danh sách thông báo của khách thuê theo phân trang
+LLEN notifications:1
+LRANGE notifications:1 0 4
+
+# [RD-B04] Nghiệp vụ: Thiết lập, theo dõi và gỡ thời gian hết hạn (TTL) cho mã xác thực tạm thời
+SET temp:ttl_demo "otp_999999"
+EXPIRE temp:ttl_demo 120
+TTL temp:ttl_demo
+PERSIST temp:ttl_demo
+TTL temp:ttl_demo
+DEL temp:ttl_demo
+
+# [RD-B05] Nghiệp vụ: Kiểm tra tồn tại và hủy phiên làm việc khi người dùng đăng xuất
+EXISTS session:demo_temp
+DEL session:demo_temp
+EXISTS session:demo_temp
+
+# [RD-B06] Nghiệp vụ: Quét danh sách các phiên đăng nhập đang hoạt động mà không làm nghẽn server
+SCAN 0 MATCH session:* COUNT 100
+
+
+# =================================================================
+# MỤC 5.5: TRUY VẤN NÂNG CAO (REDIS)
+# =================================================================
+
+# [RD-A01] Nghiệp vụ: Cập nhật lượt xem phòng và xếp hạng Top 5 phòng được quan tâm nhiều nhất (Sorted Set)
+ZINCRBY phong:luotxem 1 "phong:1"
+ZREVRANGE phong:luotxem 0 4 WITHSCORES
+ZREVRANK phong:luotxem "phong:1"
+ZINCRBY phong:luotxem -1 "phong:1"
+
+# [RD-A02] Nghiệp vụ: Gửi thông báo mới và tăng số thông báo chưa đọc trong cùng giao dịch nguyên tử (MULTI/EXEC)
+MULTI
+LPUSH notifications:9001 "{\"MaThongBao\":9001,\"TieuDe\":\"Hóa đơn mới tháng 12\"}"
+HINCRBY unread:9001 count 1
+EXEC
+LRANGE notifications:9001 0 -1
+HGET unread:9001 count
+DEL notifications:9001 unread:9001
+
+# [RD-A03] Nghiệp vụ: Cập nhật bộ đếm an toàn bằng cơ chế khóa lạc quan (WATCH/MULTI/EXEC)
+SET watch:demo 10
+WATCH watch:demo
+MULTI
+INCRBY watch:demo 5
+EXEC
+GET watch:demo
+DEL watch:demo
+
+# [RD-A04] Nghiệp vụ: Giới hạn tần suất yêu cầu đăng nhập/quên mật khẩu theo IP bằng kịch bản Lua nguyên tử (mở rộng minh họa)
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+DEL ratelimit:127.0.0.1
+
+# [RD-A05] Nghiệp vụ: Phát thông báo thời gian thực tới kênh của khách thuê qua Pub/Sub (mở rộng minh họa)
+# Khi demo trực tiếp, mở thêm cửa sổ terminal thứ 2 và chạy: SUBSCRIBE thongbao:1
+PUBLISH thongbao:1 "{\"tieuDe\":\"Thanh toán thành công\",\"maHoaDon\":12}"
+
+# [RD-A06] Nghiệp vụ: Tìm khách thuê đang online đồng thời có hợp đồng đang hiệu lực bằng phép toán tập hợp (Set)
+SINTER online:users khach:dangthue
+SUNION online:users khach:dangthue
+SDIFF khach:dangthue online:users
+
+# [RD-A07] Nghiệp vụ: Khóa phân tán chống chạy trùng tiến trình lập hóa đơn hàng tháng (mở rộng minh họa)
+SET lock:hoadon:2026_11 "worker_1" NX EX 30
+SET lock:hoadon:2026_11 "worker_2" NX EX 30
+TTL lock:hoadon:2026_11
+DEL lock:hoadon:2026_11

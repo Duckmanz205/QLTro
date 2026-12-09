@@ -1,0 +1,52 @@
+{"index": {"_index": "phong_search", "_id": "1"}}
+{"id": 1, "tenPhong": "A101", "giaThue": 2000000.0, "dienTich": 20.0, "soNguoiToiDa": 2, "moTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "trangThai": 1, "maCoSo": 1, "tienIch": [1, 2, 8, 9]}
+{"index": {"_index": "phong_search", "_id": "2"}}
+{"id": 2, "tenPhong": "A102", "giaThue": 2200000.0, "dienTich": 22.0, "soNguoiToiDa": 2, "moTa": "Phòng yên tĩnh đầy đủ nội thất, có bếp nấu ăn riêng, camera an ninh 24/7.", "trangThai": 0, "maCoSo": 1, "tienIch": [1, 3, 4]}
+{"index": {"_index": "phong_search", "_id": "3"}}
+{"id": 3, "tenPhong": "A103", "giaThue": 2500000.0, "dienTich": 25.0, "soNguoiToiDa": 3, "moTa": "Phòng rộng có cửa sổ thoáng, máy lạnh, máy giặt chung và bảo vệ trực 24/24.", "trangThai": 1, "maCoSo": 1, "tienIch": [1, 2, 8]}
+{"index": {"_index": "phong_search", "_id": "4"}}
+{"id": 4, "tenPhong": "A104", "giaThue": 3000000.0, "dienTich": 30.0, "soNguoiToiDa": 4, "moTa": "Phòng mới sửa đẹp, có ban công đón nắng, wifi miễn phí và phòng tập gym.", "trangThai": 0, "maCoSo": 1, "tienIch": [1, 3, 4]}
+{"index": {"_index": "phong_search", "_id": "5"}}
+{"id": 5, "tenPhong": "A105", "giaThue": 2800000.0, "dienTich": 28.0, "soNguoiToiDa": 3, "moTa": "Phòng thoáng mát có máy lạnh, wifi tốc độ cao, ban công rộng và nội thất cơ bản.", "trangThai": 0, "maCoSo": 1, "tienIch": [1, 2, 4]}
+{"index": {"_index": "phong_search", "_id": "6"}}
+{"id": 6, "tenPhong": "A106", "giaThue": 1800000.0, "dienTich": 18.0, "soNguoiToiDa": 2, "moTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "trangThai": 1, "maCoSo": 1, "tienIch": [1, 3, 5, 8]}
+{"index": {"_index": "phong_search", "_id": "7"}}
+{"id": 7, "tenPhong": "A107", "giaThue": 3500000.0, "dienTich": 35.0, "soNguoiToiDa": 4, "moTa": "Phòng yên tĩnh đầy đủ nội thất, có bếp nấu ăn riêng, camera an ninh 24/7.", "trangThai": 1, "maCoSo": 1, "tienIch": [1, 2, 4, 6]}
+{"index": {"_index": "phong_search", "_id": "8"}}
+{"id": 8, "tenPhong": "A108", "giaThue": 4000000.0, "dienTich": 40.0, "soNguoiToiDa": 5, "moTa": "Phòng rộng có cửa sổ thoáng, máy lạnh, máy giặt chung và bảo vệ trực 24/24.", "trangThai": 0, "maCoSo": 1, "tienIch": [1, 3, 4, 7]}
+{"index": {"_index": "phong_search", "_id": "9"}}
+{"id": 9, "tenPhong": "A109", "giaThue": 2200000.0, "dienTich": 22.0, "soNguoiToiDa": 2, "moTa": "Phòng mới sửa đẹp, có ban công đón nắng, wifi miễn phí và phòng tập gym.", "trangThai": 1, "maCoSo": 1, "tienIch": [1, 2, 8]}
+{"index": {"_index": "phong_search", "_id": "10"}}
+{"id": 10, "tenPhong": "A110", "giaThue": 4500000.0, "dienTich": 45.0, "soNguoiToiDa": 5, "moTa": "Phòng thoáng mát có máy lạnh, wifi tốc độ cao, ban công rộng và nội thất cơ bản.", "trangThai": 1, "maCoSo": 1, "tienIch": [1, 3, 4, 9]}
+{"index": {"_index": "phong_search", "_id": "11"}}
+{"id": 11, "tenPhong": "B101", "giaThue": 1800000.0, "dienTich": 18.0, "soNguoiToiDa": 2, "moTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "trangThai": 1, "maCoSo": 2, "tienIch": [1, 2, 6, 7]}
+{"index": {"_index": "phong_search", "_id": "12"}}
+{"id": 12, "tenPhong": "B102", "giaThue": 2000000.0, "dienTich": 20.0, "soNguoiToiDa": 2, "moTa": "Phòng yên tĩnh đầy đủ nội thất, có bếp nấu ăn riêng, camera an ninh 24/7.", "trangThai": 0, "maCoSo": 2, "tienIch": [1, 3, 5, 8]}
+{"index": {"_index": "phong_search", "_id": "13"}}
+{"id": 13, "tenPhong": "B103", "giaThue": 2200000.0, "dienTich": 22.0, "soNguoiToiDa": 2, "moTa": "Phòng rộng có cửa sổ thoáng, máy lạnh, máy giặt chung và bảo vệ trực 24/24.", "trangThai": 1, "maCoSo": 2, "tienIch": [1, 2, 8, 9]}
+{"index": {"_index": "phong_search", "_id": "14"}}
+{"id": 14, "tenPhong": "B104", "giaThue": 2500000.0, "dienTich": 25.0, "soNguoiToiDa": 3, "moTa": "Phòng mới sửa đẹp, có ban công đón nắng, wifi miễn phí và phòng tập gym.", "trangThai": 1, "maCoSo": 2, "tienIch": [1, 2, 3, 10, 11]}
+{"index": {"_index": "phong_search", "_id": "15"}}
+{"id": 15, "tenPhong": "B105", "giaThue": 2700000.0, "dienTich": 27.0, "soNguoiToiDa": 3, "moTa": "Phòng thoáng mát có máy lạnh, wifi tốc độ cao, ban công rộng và nội thất cơ bản.", "trangThai": 0, "maCoSo": 2, "tienIch": [1, 2, 3, 4]}
+{"index": {"_index": "phong_search", "_id": "16"}}
+{"id": 16, "tenPhong": "B106", "giaThue": 3000000.0, "dienTich": 30.0, "soNguoiToiDa": 4, "moTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "trangThai": 1, "maCoSo": 2, "tienIch": [1, 2, 6, 7]}
+{"index": {"_index": "phong_search", "_id": "17"}}
+{"id": 17, "tenPhong": "B107", "giaThue": 3200000.0, "dienTich": 32.0, "soNguoiToiDa": 4, "moTa": "Phòng yên tĩnh đầy đủ nội thất, có bếp nấu ăn riêng, camera an ninh 24/7.", "trangThai": 0, "maCoSo": 2, "tienIch": [1, 3, 5, 8]}
+{"index": {"_index": "phong_search", "_id": "18"}}
+{"id": 18, "tenPhong": "B108", "giaThue": 3500000.0, "dienTich": 35.0, "soNguoiToiDa": 4, "moTa": "Phòng rộng có cửa sổ thoáng, máy lạnh, máy giặt chung và bảo vệ trực 24/24.", "trangThai": 1, "maCoSo": 2, "tienIch": [1, 2, 8, 9]}
+{"index": {"_index": "phong_search", "_id": "19"}}
+{"id": 19, "tenPhong": "C101", "giaThue": 2100000.0, "dienTich": 20.0, "soNguoiToiDa": 2, "moTa": "Phòng mới sửa đẹp, có ban công đón nắng, wifi miễn phí và phòng tập gym.", "trangThai": 1, "maCoSo": 3, "tienIch": [1, 2, 3, 10, 11]}
+{"index": {"_index": "phong_search", "_id": "20"}}
+{"id": 20, "tenPhong": "C102", "giaThue": 2300000.0, "dienTich": 22.0, "soNguoiToiDa": 2, "moTa": "Phòng thoáng mát có máy lạnh, wifi tốc độ cao, ban công rộng và nội thất cơ bản.", "trangThai": 0, "maCoSo": 3, "tienIch": [1, 2, 3, 4]}
+{"index": {"_index": "phong_search", "_id": "21"}}
+{"id": 21, "tenPhong": "C103", "giaThue": 2600000.0, "dienTich": 25.0, "soNguoiToiDa": 3, "moTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "trangThai": 1, "maCoSo": 3, "tienIch": [1, 2, 6, 7]}
+{"index": {"_index": "phong_search", "_id": "22"}}
+{"id": 22, "tenPhong": "C104", "giaThue": 2900000.0, "dienTich": 28.0, "soNguoiToiDa": 3, "moTa": "Phòng yên tĩnh đầy đủ nội thất, có bếp nấu ăn riêng, camera an ninh 24/7.", "trangThai": 0, "maCoSo": 3, "tienIch": [1, 3, 5, 8]}
+{"index": {"_index": "phong_search", "_id": "23"}}
+{"id": 23, "tenPhong": "C105", "giaThue": 3100000.0, "dienTich": 30.0, "soNguoiToiDa": 4, "moTa": "Phòng rộng có cửa sổ thoáng, máy lạnh, máy giặt chung và bảo vệ trực 24/24.", "trangThai": 1, "maCoSo": 3, "tienIch": [1, 2, 8, 9]}
+{"index": {"_index": "phong_search", "_id": "24"}}
+{"id": 24, "tenPhong": "C106", "giaThue": 3600000.0, "dienTich": 35.0, "soNguoiToiDa": 4, "moTa": "Phòng mới sửa đẹp, có ban công đón nắng, wifi miễn phí và phòng tập gym.", "trangThai": 0, "maCoSo": 3, "tienIch": [1, 2, 3, 10, 11]}
+{"index": {"_index": "phong_search", "_id": "25"}}
+{"id": 25, "tenPhong": "C107", "giaThue": 3800000.0, "dienTich": 38.0, "soNguoiToiDa": 4, "moTa": "Phòng thoáng mát có máy lạnh, wifi tốc độ cao, ban công rộng và nội thất cơ bản.", "trangThai": 0, "maCoSo": 3, "tienIch": [1, 2, 3, 4]}
+{"index": {"_index": "phong_search", "_id": "26"}}
+{"id": 26, "tenPhong": "C108", "giaThue": 4000000.0, "dienTich": 40.0, "soNguoiToiDa": 5, "moTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "trangThai": 1, "maCoSo": 3, "tienIch": [1, 2, 6, 7]}
