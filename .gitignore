@@ -132,3 +132,6 @@ obj/
 
 # Generated Seed Data
 PhongTroAPI/PhongTroAPI/SeedData/Data/*.json
+
+# Runtime Backups
+PhongTroAPI/PhongTroAPI/backups/

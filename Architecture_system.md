@@ -28,7 +28,7 @@ TroSmart is a smart hostel/room rental management system built with a **Client-S
   - `Repositories/Elastic/`: `SearchRepository` (full-text fuzzy room search + `tookMs` metadata), `AnalyticsRepository`.
   - `Repositories/Neo4j/`: `GraphRepository`.
   - `Repositories/Redis/`: `CacheRepository`, `NotificationRepository`, `SessionRepository`.
-- **Services & Key Search/Graph Endpoints**: `GraphService`, `HopDongService`, `HoSoService`, `InvoiceService`, `LichHenService`, `OGhepService`, `SyncService`. `SearchController` exposes `/api/search/phong`, `/api/search/phong/view`, `/api/search/recommendations/{maKhach}`, `/api/search/recommendations/{maKhach}/view`, and `POST /api/search/view` (`[:XEM]` tracking).
+- **Services & Key Endpoints**: `GraphService`, `HopDongService`, `HoSoService`, `InvoiceService`, `LichHenService`, `OGhepService`, `SyncService`. `SearchController` exposes `/api/search/phong`, `/api/search/phong/view`, `/api/search/recommendations/{maKhach}`, `/api/search/recommendations/{maKhach}/view`, and `POST /api/search/view` (`[:XEM]` tracking). `BackupController` exposes `/api/backup/list`, `/api/backup/create`, `/api/backup/restore/{fileName}`, and `DELETE /api/backup/{fileName}` for Admin UI backup/restore.
 - **SeedData**: `DataSeeder` runs on startup (`MongoSeeder` loads `SeedData/Data/*.json`, `ElasticSeeder` syncs to ES, `Neo4jSeeder` creates graph nodes/edges).
 - **Static Files**: Uploaded media and PDFs served from `wwwroot/uploads/` (`co_so`, `phong`, `contracts`, `su_co`, `payment_proofs`).
 
@@ -36,7 +36,7 @@ TroSmart is a smart hostel/room rental management system built with a **Client-S
 - **Framework**: Flutter (`3.41.0`) / Dart (`3.11.0`), Android (`com.example.trosmart`, Java 17 target, Gradle `8.14`).
 - **Structure**:
   - `lib/shared/`: `api_constants.dart` (platform base URL + optional `--dart-define=API_HOST` / `API_PORT` override), `app_theme.dart`, `pdf_download_io.dart`.
-  - `lib/services/` & `lib/logic/{auth,admin,user}/`: REST API communication (including `search_recommendation_service.dart` for Elasticsearch room search, Neo4j recommendations, and `[:XEM]` view tracking) and state controllers.
+  - `lib/services/` & `lib/logic/{auth,admin,user}/`: REST API communication (including `search_recommendation_service.dart` for Elasticsearch/Neo4j and `backup_service.dart` for Admin backup/restore) and state controllers.
   - `lib/models/`: Data DTOs for admin, user, and shared domain entities.
   - `lib/views/{auth,admin,user}/` & `lib/widgets/`: Screens and reusable UI components.
   - `assets/images/`: `co_so/`, `phong/`, `login/`.
