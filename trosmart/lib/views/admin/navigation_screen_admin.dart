@@ -19,6 +19,7 @@ import 'AD_QLThongKe.dart';
 import 'AD_Chat.dart';
 import 'AD_QLHoSo.dart';
 import 'admin_profile_screen.dart';
+import 'AD_SaoLuuDuLieu.dart';
 
 // Import widgets
 import '../../widgets/common/admin/custom_app_bar.dart';
@@ -58,6 +59,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
     AdminPages.caiDat, // 11
     AdminPages.hoSoKhachThue, // 12
     AdminPages.taiKhoan, // 13
+    AdminPages.saoLuu, // 14
   ];
 
   // 3. Hàm điều hướng dùng chung để đóng drawer và chuyển trang
@@ -111,6 +113,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
         const AdminSettingsScreen(), // 11: Cài đặt (chờ hoàn thiện)
         const AdQLHoSo(), // 12: Hồ sơ khách thuê
         const AdminProfileScreen(), // 13: Tài khoản
+        const AdSaoLuuDuLieu(), // 14: Sao lưu dữ liệu
       ],
     );
 

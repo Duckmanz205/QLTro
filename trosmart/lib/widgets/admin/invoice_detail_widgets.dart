@@ -142,10 +142,11 @@ class InvoiceSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           // Thông tin ngày tháng
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
             children: [
               _InfoChip(icon: Icons.calendar_today, label: 'Ngày lập: ${invoice.ngayLapDisplay}'),
-              const SizedBox(width: 12),
               _InfoChip(icon: Icons.schedule, label: 'Hạn: ${invoice.hanThanhToanDisplay}'),
             ],
           ),
@@ -171,7 +172,7 @@ class _InfoChip extends StatelessWidget {
       children: [
         Icon(icon, size: 12, color: AppColors.textLight),
         const SizedBox(width: 4),
-        Text(label, style: GoogleFonts.inter(fontSize: 10, color: AppColors.textLight)),
+        Flexible(child: Text(label, style: GoogleFonts.inter(fontSize: 10, color: AppColors.textLight))),
       ],
     );
   }

@@ -13,4 +13,5 @@ class AdminPages {
   static const String caiDat = 'Cài đặt';
   static const String hoSoKhachThue = 'Hồ sơ khách thuê';
   static const String taiKhoan = 'Tài khoản';
+  static const String saoLuu = 'Sao lưu dữ liệu';
 }

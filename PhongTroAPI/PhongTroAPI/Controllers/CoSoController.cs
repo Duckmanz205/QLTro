@@ -9,6 +9,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using PhongTroAPI.Repositories.Mongo;
+using PhongTroAPI.Services;
 
 namespace PhongTroAPI.Controllers
 {
@@ -22,19 +23,25 @@ namespace PhongTroAPI.Controllers
         private readonly NguoiQuanLyRepository _quanLyRepo;
         private readonly TienIchRepository _tienIchRepo;
         private readonly CounterRepository _counterRepo;
+        private readonly SyncService _syncService;
+        private readonly GraphService _graphService;
 
         public CoSoController(
             CoSoRepository coSoRepo,
             PhongRepository phongRepo,
             NguoiQuanLyRepository quanLyRepo,
             TienIchRepository tienIchRepo,
-            CounterRepository counterRepo)
+            CounterRepository counterRepo,
+            SyncService syncService,
+            GraphService graphService)
         {
             _coSoRepo = coSoRepo;
             _phongRepo = phongRepo;
             _quanLyRepo = quanLyRepo;
             _tienIchRepo = tienIchRepo;
             _counterRepo = counterRepo;
+            _syncService = syncService;
+            _graphService = graphService;
         }
 
         // GET: danh sách cơ sở
@@ -517,6 +524,8 @@ namespace PhongTroAPI.Controllers
             foreach (var p in phongs)
             {
                 await _phongRepo.DeleteAsync(p.MaPhong);
+                await _syncService.DeletePhongFromElasticAsync(p.MaPhong);
+                await _graphService.DeletePhongNodeAsync(p.MaPhong);
             }
 
             await _coSoRepo.DeleteAsync(id);

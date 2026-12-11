@@ -23,10 +23,11 @@ class RoleSelectionScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Logo or Icon
                 Container(
@@ -97,6 +98,7 @@ class RoleSelectionScreen extends StatelessWidget {
                   },
                 ),
               ],
+            ),
             ),
           ),
         ),

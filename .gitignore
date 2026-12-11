@@ -132,6 +132,10 @@ obj/
 
 # Generated Seed Data
 PhongTroAPI/PhongTroAPI/SeedData/Data/*.json
+PhongTroAPI/PhongTroAPI/Backups/
+scripts/_backup/
 
-# Runtime Backups
-PhongTroAPI/PhongTroAPI/backups/
+# Local Notes & Architecture
+Architecture_system.md
+task/
+docs/

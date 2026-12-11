@@ -1,7 +1,4 @@
-﻿# ============================================================================
-# HỆ CSDL: Redis 7.2 (Key-Value / In-Memory Store)
-# MỤC 5.6: EXPORT / IMPORT KEY VÀ BACKUP / RESTORE BẰNG RDB & AOF
-# ============================================================================
+﻿# Script export/import key và backup/restore RDB, AOF Redis
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -23,11 +20,11 @@ function Wait-RedisReady {
 }
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "MỤC 5.6: EXPORT / IMPORT & BACKUP / RESTORE RDB / AOF (REDIS)" -ForegroundColor Cyan
+Write-Host "EXPORT / IMPORT & BACKUP / RESTORE RDB / AOF (REDIS)" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
-# 1. Export tất cả key sang JSON (lưu kiểu dữ liệu, TTL và giá trị) và kiểm thử import lại
-Write-Host "`n--- [RD-BK01] Export toàn bộ key ra JSON và kiểm thử import ---" -ForegroundColor Yellow
+# Export toàn bộ key sang JSON và kiểm tra import
+Write-Host "`n--- Export toàn bộ key ra JSON và kiểm tra import ---" -ForegroundColor Yellow
 $keys = docker exec redis redis-cli --raw KEYS "*" | Where-Object { $_ -and $_ -notlike "export_test:*" }
 $exportList = @()
 foreach ($k in $keys) {
@@ -54,8 +51,8 @@ $impVal = (docker exec redis redis-cli --raw GET "export_test:session").Trim()
 Write-Host "Kiểm tra key import thử: export_test:session = $impVal"
 docker exec redis redis-cli DEL "export_test:session" | Out-Null
 
-# 2. Backup & Restore bằng RDB (BGSAVE -> copy dump.rdb -> FLUSHALL -> copy lại -> khởi động)
-Write-Host "`n--- [RD-BK02] Backup RDB (BGSAVE) -> FLUSHALL -> Restore dump.rdb -> Kiểm tra DBSIZE ---" -ForegroundColor Yellow
+# Sao lưu dump.rdb, xóa dữ liệu rồi khôi phục lại và kiểm tra DBSIZE
+Write-Host "`n--- Backup RDB, xóa dữ liệu, restore dump.rdb và kiểm tra DBSIZE ---" -ForegroundColor Yellow
 $beforeSize = (docker exec redis redis-cli --raw DBSIZE).Trim()
 Write-Host "1) DBSIZE trước khi backup: $beforeSize"
 
@@ -89,8 +86,8 @@ if ($beforeSize -ne $afterRestore -or [int]$beforeSize -le 0) {
 }
 Write-Host "[PASS] Khôi phục thành công $afterRestore/$beforeSize key từ dump.rdb!" -ForegroundColor Green
 
-# 3. Minh họa cơ chế ghi log bền vững AOF (Append-Only File) rồi trả lại cấu hình mặc định
-Write-Host "`n--- [RD-BK03] Minh họa bật AOF (BGREWRITEAOF) rồi khôi phục cấu hình ---" -ForegroundColor Yellow
+# Bật thử cơ chế ghi log AOF rồi trả về cấu hình ban đầu
+Write-Host "`n--- Kiểm tra bật AOF rồi trả về cấu hình mặc định ---" -ForegroundColor Yellow
 docker exec redis redis-cli CONFIG SET appendonly yes | Out-Null
 docker exec redis redis-cli BGREWRITEAOF | Out-Null
 for ($i = 0; $i -lt 20; $i++) {

@@ -1,18 +1,13 @@
-// ============================================================================
-// HỆ CSDL: MongoDB 6.0 (Document Database)
-// MỤC 5.4 & 5.5: TRUY VẤN CƠ BẢN VÀ TRUY VẤN NÂNG CAO
-// Lưu ý: Các thao tác ghi/sửa/xóa đều dùng bản ghi tạm hoặc khôi phục lại
-// để có thể chạy lặp lại nhiều lần (idempotent).
-// ============================================================================
+// Các câu lệnh truy vấn cơ bản và nâng cao MongoDB
 
 db = db.getSiblingDB("TroSmartDB");
 
 print("=================================================================");
-print("MỤC 5.4: TRUY VẤN CƠ BẢN (MONGODB)");
+print("TRUY VẤN CƠ BẢN (MONGODB)");
 print("=================================================================");
 
-// [MG-B01] Nghiệp vụ: Thêm mới một phòng trọ mới vào hệ thống (bản ghi tạm phục vụ kiểm thử)
-print("\n--- [MG-B01] Thêm phòng trọ mới (insertOne) ---");
+// Thêm mới 1 phòng trọ mới
+print("\n--- Thêm mới 1 phòng trọ mới ---");
 db.Phong.deleteOne({ _id: NumberInt(9001) });
 const resInsert = db.Phong.insertOne({
   _id: NumberInt(9001),
@@ -33,8 +28,8 @@ const resInsert = db.Phong.insertOne({
 });
 printjson(resInsert);
 
-// [MG-B02] Nghiệp vụ: Tìm các phòng đang trống thuộc cơ sở 1 có giá thuê dưới 3.000.000đ, sắp xếp giá tăng dần
-print("\n--- [MG-B02] Tìm phòng trống cơ sở 1 giá < 3 triệu, sắp xếp tăng dần ---");
+// Tìm phòng trống ở cơ sở 1 giá dưới 3 triệu, sắp xếp tăng dần
+print("\n--- Tìm phòng trống cơ sở 1 giá < 3 triệu, sắp xếp tăng dần ---");
 printjson(
   db.Phong.find({
     MaCoSo: NumberInt(1),
@@ -43,8 +38,8 @@ printjson(
   }).sort({ GiaThue: 1 }).toArray()
 );
 
-// [MG-B03] Nghiệp vụ: Hiển thị danh sách phòng rút gọn (chỉ lấy các trường cần thiết) kèm phân trang
-print("\n--- [MG-B03] Danh sách phòng có projection và phân trang (skip 5, limit 5) ---");
+// Lấy danh sách phòng rút gọn có phân trang
+print("\n--- Danh sách phòng rút gọn có phân trang ---");
 printjson(
   db.Phong.find(
     {},
@@ -52,8 +47,8 @@ printjson(
   ).sort({ _id: 1 }).skip(5).limit(5).toArray()
 );
 
-// [MG-B04] Nghiệp vụ: Điều chỉnh giá thuê và mô tả cho phòng trọ (updateOne)
-print("\n--- [MG-B04] Cập nhật giá thuê phòng tạm 9001 (updateOne) ---");
+// Cập nhật giá thuê và mô tả phòng
+print("\n--- Cập nhật giá thuê và mô tả phòng ---");
 const resUpdateOne = db.Phong.updateOne(
   { _id: NumberInt(9001) },
   {
@@ -66,8 +61,8 @@ const resUpdateOne = db.Phong.updateOne(
 printjson(resUpdateOne);
 printjson(db.Phong.findOne({ _id: NumberInt(9001) }, { SoPhong: 1, GiaThue: 1, MoTa: 1 }));
 
-// [MG-B05] Nghiệp vụ: Đánh dấu hàng loạt hóa đơn quá hạn khi vượt quá ngày hạn thanh toán (updateMany)
-print("\n--- [MG-B05] Cập nhật hàng loạt hóa đơn tạm sang trạng thái Quá hạn (updateMany) ---");
+// Cập nhật hàng loạt hóa đơn quá hạn thanh toán
+print("\n--- Cập nhật hàng loạt hóa đơn quá hạn ---");
 db.HoaDon.deleteMany({ _id: { $in: [NumberInt(9001), NumberInt(9002)] } });
 db.HoaDon.insertMany([
   {
@@ -98,18 +93,18 @@ const resUpdateMany = db.HoaDon.updateMany(
 printjson(resUpdateMany);
 db.HoaDon.deleteMany({ _id: { $in: [NumberInt(9001), NumberInt(9002)] } });
 
-// [MG-B06] Nghiệp vụ: Xóa phòng trọ không còn sử dụng (deleteOne)
-print("\n--- [MG-B06] Xóa phòng tạm 9001 (deleteOne) ---");
+// Xóa 1 phòng trọ
+print("\n--- Xóa 1 phòng trọ ---");
 printjson(db.Phong.deleteOne({ _id: NumberInt(9001) }));
 
-// [MG-B07] Nghiệp vụ: Đếm số lượng phòng theo từng trạng thái (Trống, Đang thuê, Bảo trì)
-print("\n--- [MG-B07] Đếm số lượng phòng theo trạng thái (countDocuments) ---");
+// Đếm số phòng theo từng trạng thái
+print("\n--- Đếm số phòng theo trạng thái ---");
 ["Trống", "Đang thuê", "Bảo trì"].forEach(tt => {
   print("  Trạng thái '" + tt + "': " + db.Phong.countDocuments({ TrangThai: tt }));
 });
 
-// [MG-B08] Nghiệp vụ: Tra cứu nhanh khách thuê theo đầu số điện thoại hoặc tên bằng biểu thức chính quy
-print("\n--- [MG-B08] Tìm khách thuê theo đầu số 090 hoặc tên chứa 'An' ($regex) ---");
+// Tìm khách thuê theo đầu số 090 hoặc tên chứa 'An'
+print("\n--- Tìm khách thuê theo SĐT hoặc tên ---");
 printjson(
   db.KhachThue.find(
     { $or: [{ sdt: { $regex: "^090" } }, { hoTen: { $regex: "An", $options: "i" } }] },
@@ -119,11 +114,11 @@ printjson(
 
 
 print("\n=================================================================");
-print("MỤC 5.5: TRUY VẤN NÂNG CAO (MONGODB)");
+print("TRUY VẤN NÂNG CAO (MONGODB)");
 print("=================================================================");
 
-// [MG-A01] Nghiệp vụ: Thống kê doanh thu đã thu và chưa thu theo từng cơ sở và từng tháng
-print("\n--- [MG-A01] Doanh thu theo từng cơ sở và từng tháng ($lookup + $group) ---");
+// Thống kê doanh thu đã thu và công nợ theo từng cơ sở và tháng
+print("\n--- Doanh thu theo từng cơ sở và từng tháng ---");
 printjson(
   db.HoaDon.aggregate([
     { $lookup: { from: "Phong", localField: "MaPhong", foreignField: "_id", as: "PhongInfo" } },
@@ -152,8 +147,8 @@ printjson(
   ]).toArray()
 );
 
-// [MG-A02] Nghiệp vụ: Báo cáo tổng quan phân bổ phòng theo trạng thái, phân khúc giá và đơn giá trung bình
-print("\n--- [MG-A02] Tổng hợp đa chiều về phòng ($facet + $bucket) ---");
+// Thống kê phân bổ phòng theo trạng thái và phân khúc giá
+print("\n--- Tổng hợp phòng theo trạng thái và phân khúc giá ---");
 printjson(
   db.Phong.aggregate([
     {
@@ -193,8 +188,8 @@ printjson(
   ]).toArray()
 );
 
-// [MG-A03] Nghiệp vụ: Lấy danh sách hợp đồng đang hiệu lực kèm đầy đủ thông tin khách thuê và phòng
-print("\n--- [MG-A03] Chi tiết hợp đồng đang hiệu lực kèm thông tin khách và phòng ($lookup x2) ---");
+// Lấy danh sách hợp đồng đang hiệu lực kèm thông tin khách và phòng
+print("\n--- Danh sách hợp đồng đang hiệu lực ---");
 printjson(
   db.HopDongThue.aggregate([
     { $match: { TrangThai: "Đang hiệu lực" } },
@@ -219,8 +214,8 @@ printjson(
   ]).toArray()
 );
 
-// [MG-A04] Nghiệp vụ: Thống kê mức độ phổ biến của từng tiện ích được trang bị trên toàn bộ phòng trọ
-print("\n--- [MG-A04] Thống kê tiện ích phổ biến nhất ($unwind + $group) ---");
+// Thống kê mức độ phổ biến của các tiện ích
+print("\n--- Thống kê tiện ích phổ biến ---");
 printjson(
   db.Phong.aggregate([
     { $unwind: "$TienIches" },
@@ -235,8 +230,8 @@ printjson(
   ]).toArray()
 );
 
-// [MG-A05] Nghiệp vụ: Tính sản lượng tiêu thụ và tiền điện, tiền nước phát sinh từ chỉ số công tơ và đơn giá cơ sở
-print("\n--- [MG-A05] Tính tiêu thụ điện/nước và thành tiền theo chỉ số tháng 11/2026 ---");
+// Tính lượng tiêu thụ và tiền điện, nước theo chỉ số tháng 11/2026
+print("\n--- Tính tiền điện nước theo chỉ số tháng 11/2026 ---");
 printjson(
   db.ChiSoDienNuoc.aggregate([
     { $match: { Nam: NumberInt(2026), Thang: NumberInt(11), ChiSoDienMoi: { $ne: null } } },
@@ -265,8 +260,8 @@ printjson(
   ]).toArray()
 );
 
-// [MG-A06] Nghiệp vụ: Tìm kiếm toàn văn phòng trọ theo mô tả tiện nghi kèm điểm độ phù hợp
-print("\n--- [MG-A06] Tìm kiếm toàn văn mô tả phòng ($text + textScore) ---");
+// Tìm kiếm toàn văn mô tả phòng theo từ khóa
+print("\n--- Tìm kiếm toàn văn mô tả phòng ---");
 printjson(
   db.Phong.find(
     { $text: { $search: "máy lạnh ban công" } },
@@ -274,8 +269,8 @@ printjson(
   ).sort({ score: { $meta: "textScore" } }).limit(5).toArray()
 );
 
-// [MG-A07] Nghiệp vụ: Cấp phát mã định danh tự tăng an toàn khi đồng thời có nhiều yêu cầu tạo mới
-print("\n--- [MG-A07] Cấp phát sequence ID nguyên tử (findOneAndUpdate + $inc) ---");
+// Cấp phát mã tự tăng bằng Counters
+print("\n--- Cấp phát mã tự tăng ---");
 db.Counters.deleteOne({ _id: "demo_seq_id" });
 const seq1 = db.Counters.findOneAndUpdate(
   { _id: "demo_seq_id" },
@@ -290,8 +285,8 @@ const seq2 = db.Counters.findOneAndUpdate(
 print("Lần cấp 1: " + seq1.SequenceValue + ", Lần cấp 2: " + seq2.SequenceValue);
 db.Counters.deleteOne({ _id: "demo_seq_id" });
 
-// [MG-A08] Nghiệp vụ: Ghi nhận giao dịch thanh toán vào lịch sử lồng nhau của hóa đơn và đổi ảnh đại diện cơ sở
-print("\n--- [MG-A08] Cập nhật mảng lồng nhau ($push LichSuThanhToans & arrayFilters trên HinhAnhCoSos) ---");
+// Thêm giao dịch thanh toán vào hóa đơn và đổi ảnh đại diện cơ sở
+print("\n--- Cập nhật lịch sử thanh toán và ảnh đại diện cơ sở ---");
 db.HoaDon.deleteOne({ _id: NumberInt(9003) });
 db.HoaDon.insertOne({
   _id: NumberInt(9003), MaPhong: NumberInt(2), MaKhach: NumberInt(1),
@@ -320,7 +315,7 @@ db.HoaDon.updateOne(
 printjson(db.HoaDon.findOne({ _id: NumberInt(9003) }, { TrangThai: 1, LichSuThanhToans: 1 }));
 db.HoaDon.deleteOne({ _id: NumberInt(9003) });
 
-// Cập nhật cờ IsMain cho ảnh có MaAnh = 1 của CoSo 1 bằng arrayFilters rồi khôi phục
+// Đổi ảnh đại diện cơ sở rồi khôi phục lại trạng thái ban đầu
 db.CoSo.updateOne(
   { _id: NumberInt(1) },
   { $set: { "HinhAnhCoSos.$[img].IsMain": false } },
@@ -333,8 +328,8 @@ db.CoSo.updateOne(
 );
 printjson(db.CoSo.findOne({ _id: NumberInt(1) }, { TenCoSo: 1, HinhAnhCoSos: 1 }));
 
-// [MG-A09] Nghiệp vụ: Tổng hợp danh sách khách thuê còn công nợ hóa đơn (chưa thanh toán, chờ duyệt, quá hạn)
-print("\n--- [MG-A09] Tổng hợp công nợ hóa đơn theo từng khách thuê ---");
+// Tổng hợp công nợ hóa đơn theo từng khách thuê
+print("\n--- Tổng hợp công nợ theo khách thuê ---");
 printjson(
   db.HoaDon.aggregate([
     { $match: { TrangThai: { $in: ["Chưa thanh toán", "Chờ duyệt", "Quá hạn"] } } },
@@ -363,8 +358,8 @@ printjson(
   ]).toArray()
 );
 
-// [MG-A10] Nghiệp vụ: Kiểm chứng hiệu quả tối ưu truy vấn lọc phòng giữa dùng chỉ mục (IXSCAN) và quét toàn bảng (COLLSCAN)
-print("\n--- [MG-A10] So sánh explain() giữa IXSCAN và COLLSCAN ---");
+// So sánh hiệu năng truy vấn khi dùng index (IXSCAN) và quét toàn bộ (COLLSCAN)
+print("\n--- So sánh hiệu năng IXSCAN và COLLSCAN ---");
 const expIdx = db.Phong.find({
   MaCoSo: NumberInt(1),
   TrangThai: "Trống",
@@ -384,8 +379,8 @@ print("  [COLLSCAN] Stage: " + expCol.queryPlanner.winningPlan.stage +
       ", totalKeysExamined: " + expCol.executionStats.totalKeysExamined +
       ", nReturned: " + expCol.executionStats.nReturned);
 
-// [MG-A11] Nghiệp vụ: Ngăn chặn lưu dữ liệu phòng trọ không hợp lệ bằng cơ chế ràng buộc $jsonSchema
-print("\n--- [MG-A11] Kiểm chứng $jsonSchema validation từ chối bản ghi thiếu trường bắt buộc ---");
+// Kiểm tra ràng buộc schema từ chối dữ liệu thiếu trường bắt buộc
+print("\n--- Kiểm tra ràng buộc schema ---");
 try {
   db.Phong.insertOne({
     _id: NumberInt(9999),

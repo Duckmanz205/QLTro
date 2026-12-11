@@ -41,6 +41,7 @@ class AdminDrawer extends StatelessWidget {
                 _item(LucideIcons.messageCircle, AdminPages.chat),
                 _item(LucideIcons.users, AdminPages.hoSoKhachThue),
                 _item(LucideIcons.userCheck, AdminPages.taiKhoan),
+                _item(LucideIcons.database, AdminPages.saoLuu),
                 _item(LucideIcons.settings, AdminPages.caiDat),
               ],
             ),

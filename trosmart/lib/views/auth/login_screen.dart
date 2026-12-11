@@ -154,45 +154,53 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
 
                   // Nhớ thiết bị & Quên MK
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Checkbox(
-                            value: isRememberDevice,
-                            onChanged: (val) {
-                              setState(() => isRememberDevice = val ?? false);
-                            },
-                            activeColor: const Color(0xFF6A3092),
-                          ),
-                          const Text(
-                            "Nhớ thiết bị",
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 4,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Checkbox(
+                              value: isRememberDevice,
+                              onChanged: (val) {
+                                setState(() => isRememberDevice = val ?? false);
+                              },
+                              activeColor: const Color(0xFF6A3092),
+                            ),
+                            const Flexible(
+                              child: Text(
+                                "Nhớ thiết bị",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ForgotPasswordScreen(),
+                              ),
+                            );
+                          },
+                          child: const Text(
+                            "Quên mật khẩu?",
                             style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.black54,
+                              color: Color(0xFF6A3092),
+                              fontWeight: FontWeight.w600,
                             ),
-                          ),
-                        ],
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const ForgotPasswordScreen(),
-                            ),
-                          );
-                        },
-                        child: const Text(
-                          "Quên mật khẩu?",
-                          style: TextStyle(
-                            color: Color(0xFF6A3092),
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -278,8 +286,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 32),
 
                   // Đăng ký
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text("Chưa có tài khoản? "),
                       GestureDetector(
@@ -314,37 +323,41 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildHeader() {
     return Container(
-      height: 100,
-      padding: const EdgeInsets.only(top: 40, left: 16, right: 16),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [Color(0xFFA162D3), Color(0xFF644180), Color(0xFF28212D)],
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2DDCB1), Color(0xFF1AAB87)],
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2DDCB1), Color(0xFF1AAB87)],
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.home, color: Colors.white, size: 16),
               ),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.home, color: Colors.white, size: 16),
+              const SizedBox(width: 8),
+              const Text(
+                "TroSmart",
+                style: TextStyle(
+                  color: Color(0xFF2DDCB1),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          const Text(
-            "TroSmart",
-            style: TextStyle(
-              color: Color(0xFF2DDCB1),
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -419,18 +432,22 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildQuickLoginBtn(IconData icon, String label) {
     return Container(
       height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF3F2FA),
         border: Border.all(color: const Color(0xFF0D1822)),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 20, color: const Color(0xFF2DDCB1)),
-          const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: const Color(0xFF2DDCB1)),
+            const SizedBox(width: 8),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ],
+        ),
       ),
     );
   }
@@ -438,21 +455,25 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildSocialBtn(String label, String iconPath) {
     return Container(
       height: 50,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF3F2FA),
         border: Border.all(color: const Color(0xFF0A1218)),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.circle,
-            size: 20,
-          ), 
-          const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.circle,
+              size: 20,
+            ), 
+            const SizedBox(width: 8),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ],
+        ),
       ),
     );
   }

@@ -93,9 +93,10 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                 right: 24,
                 bottom: MediaQuery.of(modalContext).viewInsets.bottom + 24,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
                     child: Container(
@@ -286,6 +287,7 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                   ),
                 ],
               ),
+              ),
             );
           },
         );
@@ -405,11 +407,13 @@ class _AddInvoiceScreenState extends State<AddInvoiceScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Gửi thông báo cho khách ngay',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                        const Expanded(
+                          child: Text(
+                            'Gửi thông báo cho khách ngay',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         Switch(

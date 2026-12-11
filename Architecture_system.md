@@ -28,17 +28,17 @@ TroSmart is a smart hostel/room rental management system built with a **Client-S
   - `Repositories/Elastic/`: `SearchRepository` (full-text fuzzy room search + `tookMs` metadata), `AnalyticsRepository`.
   - `Repositories/Neo4j/`: `GraphRepository`.
   - `Repositories/Redis/`: `CacheRepository`, `NotificationRepository`, `SessionRepository`.
-- **Services & Key Endpoints**: `GraphService`, `HopDongService`, `HoSoService`, `InvoiceService`, `LichHenService`, `OGhepService`, `SyncService`. `SearchController` exposes `/api/search/phong`, `/api/search/phong/view`, `/api/search/recommendations/{maKhach}`, `/api/search/recommendations/{maKhach}/view`, and `POST /api/search/view` (`[:XEM]` tracking). `BackupController` exposes `/api/backup/list`, `/api/backup/create`, `/api/backup/restore/{fileName}`, and `DELETE /api/backup/{fileName}` for Admin UI backup/restore.
+- **Services & Key Search/Graph/Backup Endpoints**: `GraphService`, `HopDongService`, `HoSoService`, `InvoiceService`, `LichHenService`, `OGhepService`, `SyncService`. `SearchController` exposes `/api/search/phong`, `/api/search/phong/view`, `/api/search/recommendations/{maKhach}`, `/api/search/recommendations/{maKhach}/view`, and `POST /api/search/view` (`[:XEM]` tracking). `BackupController` exposes `/api/backup/status`, `/api/backup/create`, `/api/backup/restore/{fileName}`, and `DELETE /api/backup/{fileName}` (full-only Extended JSON snapshots in `Backups/`, without exposing internal collection lists).
 - **SeedData**: `DataSeeder` runs on startup (`MongoSeeder` loads `SeedData/Data/*.json`, `ElasticSeeder` syncs to ES, `Neo4jSeeder` creates graph nodes/edges).
 - **Static Files**: Uploaded media and PDFs served from `wwwroot/uploads/` (`co_so`, `phong`, `contracts`, `su_co`, `payment_proofs`).
 
 ## 4. Frontend App (`trosmart`)
 - **Framework**: Flutter (`3.41.0`) / Dart (`3.11.0`), Android (`com.example.trosmart`, Java 17 target, Gradle `8.14`).
 - **Structure**:
-  - `lib/shared/`: `api_constants.dart` (platform base URL + optional `--dart-define=API_HOST` / `API_PORT` override), `app_theme.dart`, `pdf_download_io.dart`.
-  - `lib/services/` & `lib/logic/{auth,admin,user}/`: REST API communication (including `search_recommendation_service.dart` for Elasticsearch/Neo4j and `backup_service.dart` for Admin backup/restore) and state controllers.
+  - `lib/shared/`: `api_constants.dart` (defaults to `10.0.2.2:5137` on Android emulator and `localhost:5137` on Web/Desktop, with optional `--dart-define=API_HOST` / `API_PORT` override), `app_theme.dart`, `pdf_download_io.dart`.
+  - `lib/services/` & `lib/logic/{auth,admin,user}/`: REST API communication (including `search_recommendation_service.dart` for search/recommendations and `backup_service.dart` for full backup/restore) and state controllers.
   - `lib/models/`: Data DTOs for admin, user, and shared domain entities.
-  - `lib/views/{auth,admin,user}/` & `lib/widgets/`: Screens and reusable UI components.
+  - `lib/views/{auth,admin,user}/` & `lib/widgets/`: Screens (including `AD_SaoLuuDuLieu.dart` under Admin Drawer) and reusable UI components.
   - `assets/images/`: `co_so/`, `phong/`, `login/`.
 
 ## 5. Database Scripts (`scripts/`)

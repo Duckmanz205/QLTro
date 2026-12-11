@@ -87,6 +87,7 @@ namespace PhongTroAPI.Services
                     NgayGui = DateTime.Now
                 };
                 await _notiRepo.AddNotificationAsync(dto.MaKhach.Value, thongBaoUser);
+                await _graphService.AddViewRelationAsync(dto.MaKhach.Value, dto.MaPhong);
             }
 
             return true;

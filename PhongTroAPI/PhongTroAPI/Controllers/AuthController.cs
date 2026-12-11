@@ -12,6 +12,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System;
 using PhongTroAPI.Repositories.Redis;
+using PhongTroAPI.Services;
 
 namespace PhongTroAPI.Controllers
 {
@@ -25,6 +26,7 @@ namespace PhongTroAPI.Controllers
         private readonly NguoiQuanLyRepository _quanLyRepo;
         private readonly CounterRepository _counterRepo;
         private readonly SessionRepository _sessionRepo;
+        private readonly GraphService _graphService;
 
         public AuthController(
             IConfiguration config,
@@ -32,7 +34,8 @@ namespace PhongTroAPI.Controllers
             KhachThueRepository khachThueRepo,
             NguoiQuanLyRepository quanLyRepo,
             CounterRepository counterRepo,
-            SessionRepository sessionRepo)
+            SessionRepository sessionRepo,
+            GraphService graphService)
         {
             _config = config;
             _taiKhoanRepo = taiKhoanRepo;
@@ -40,6 +43,7 @@ namespace PhongTroAPI.Controllers
             _quanLyRepo = quanLyRepo;
             _counterRepo = counterRepo;
             _sessionRepo = sessionRepo;
+            _graphService = graphService;
         }
 
         // ─────────────────────────────────────────────
@@ -86,6 +90,7 @@ namespace PhongTroAPI.Controllers
                         Sdt = string.IsNullOrWhiteSpace(request.SDT) ? null : request.SDT.Trim()
                     };
                     await _khachThueRepo.CreateAsync(newKhach);
+                    await _graphService.UpsertKhachThueNodeAsync(newKhach.MaKhach, newKhach.HoTen);
                 }
 
                 int maTaiKhoan = await _counterRepo.GetNextSequenceValueAsync("taikhoan_id");

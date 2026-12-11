@@ -188,9 +188,10 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                 right: 24,
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
                     child: Container(
@@ -362,6 +363,7 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                   ),
                 ],
               ),
+              ),
             );
           },
         );
@@ -396,25 +398,28 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                         onPressed: () => Navigator.pop(context),
                       ),
                       const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Chỉnh sửa hóa đơn',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Chỉnh sửa hóa đơn',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Mã: #INV-${inv.maHoaDon} | Phòng ${inv.tenPhong}',
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
+                            Text(
+                              'Mã: #INV-${inv.maHoaDon} | Phòng ${inv.tenPhong}',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -787,11 +792,13 @@ class _EditInvoiceScreenState extends State<EditInvoiceScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Gửi thông báo cập nhật cho khách',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                      const Expanded(
+                        child: Text(
+                          'Gửi thông báo cập nhật cho khách',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       Switch(

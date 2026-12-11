@@ -211,23 +211,26 @@ class RevenueProfitChartCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Doanh thu và lợi nhuận', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  Text('Phân tích hiệu suất hàng tháng', style: TextStyle(fontSize: 12, color: Color(0xFF6F767E))),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Doanh thu và lợi nhuận', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text('Phân tích hiệu suất hàng tháng', style: TextStyle(fontSize: 12, color: Color(0xFF6F767E))),
+                  ],
+                ),
               ),
+              SizedBox(width: 8),
               Text('2024', style: TextStyle(fontSize: 12, color: Color(0xFF6F767E))),
             ],
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
             children: [
               legendItem('Doanh thu', const Color(0xFF2DDCB1)),
-              const SizedBox(width: 12),
               legendItem('Tỷ giá', const Color(0xFFF43F5E)),
-              const SizedBox(width: 12),
               legendItem('Lợi nhuận', const Color(0xFF6366F1)),
             ],
           ),
@@ -254,6 +257,7 @@ class RevenueProfitChartCard extends StatelessWidget {
 
   Widget legendItem(String title, Color color) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 4),
@@ -288,28 +292,34 @@ class RentalTrendChartCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Xu hướng thuê nhà', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  Text('Tỷ lệ thuê hàng tháng (%)', style: TextStyle(fontSize: 12, color: Color(0xFF6F767E))),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Xu hướng thuê nhà', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text('Tỷ lệ thuê hàng tháng (%)', style: TextStyle(fontSize: 12, color: Color(0xFF6F767E))),
+                  ],
+                ),
               ),
+              SizedBox(width: 8),
               Text('2024', style: TextStyle(fontSize: 12, color: Color(0xFF6F767E))),
             ],
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 20,
+            runSpacing: 6,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF2DDCB1), shape: BoxShape.circle)),
                   const SizedBox(width: 4),
                   const Text('Tỷ lệ thuê', style: TextStyle(fontSize: 10, color: Color(0xFF6F767E))),
                 ],
               ),
-              const SizedBox(width: 20),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: const [
                   SizedBox(width: 12, child: Divider(color: Colors.grey, thickness: 1.5)),
                   SizedBox(width: 4),

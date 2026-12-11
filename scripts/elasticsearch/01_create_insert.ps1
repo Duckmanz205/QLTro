@@ -1,7 +1,4 @@
-﻿# ============================================================================
-# HỆ CSDL: Elasticsearch 8.10 (Search & Analytics Engine)
-# MỤC 5.2 & 5.3: TẠO INDEX, ANALYZER TIẾNG VIỆT, MAPPING VÀ NẠP DỮ LIỆU HÀNG LOẠT
-# ============================================================================
+﻿# Tạo index, mapping tiếng Việt và nạp dữ liệu mẫu Elasticsearch
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -10,10 +7,10 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 . (Join-Path $PSScriptRoot "_es_helper.ps1")
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "MỤC 5.2 & 5.3: TẠO INDEX, MAPPING & NẠP DỮ LIỆU (ELASTICSEARCH)" -ForegroundColor Cyan
+Write-Host "TẠO INDEX, MAPPING & NẠP DỮ LIỆU (ELASTICSEARCH)" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
-# --- [5.2] Xóa các index cũ nếu tồn tại ---
+# Xóa các index cũ nếu có
 foreach ($idx in @("phong_search", "hoa_don_analytics", "co_so_geo")) {
     try {
         Invoke-Es -Method DELETE -Path "/$idx" -Quiet | Out-Null
@@ -23,8 +20,8 @@ foreach ($idx in @("phong_search", "hoa_don_analytics", "co_so_geo")) {
     }
 }
 
-# 1. Tạo index phong_search với custom analyzer vi_folding (bỏ dấu tiếng Việt)
-Write-Host "`n--- [5.2] Tạo index phong_search (custom analyzer vi_folding + mapping chuẩn ứng dụng) ---" -ForegroundColor Yellow
+# Tạo index phong_search hỗ trợ tìm kiếm tiếng Việt không dấu
+Write-Host "`n--- Tạo index phong_search ---" -ForegroundColor Yellow
 $phongMapping = @'
 {
   "settings": {
@@ -57,8 +54,8 @@ $phongMapping = @'
 '@
 Invoke-Es -Method PUT -Path "/phong_search" -Body $phongMapping | Out-Null
 
-# 2. Tạo index hoa_don_analytics phục vụ thống kê doanh thu, công nợ theo kỳ
-Write-Host "`n--- [5.2] Tạo index hoa_don_analytics ---" -ForegroundColor Yellow
+# Tạo index hoa_don_analytics phục vụ thống kê doanh thu
+Write-Host "`n--- Tạo index hoa_don_analytics ---" -ForegroundColor Yellow
 $hoaDonMapping = @'
 {
   "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
@@ -78,8 +75,8 @@ $hoaDonMapping = @'
 '@
 Invoke-Es -Method PUT -Path "/hoa_don_analytics" -Body $hoaDonMapping | Out-Null
 
-# 3. Tạo index co_so_geo (mở rộng minh họa tìm kiếm theo bán kính địa lý geo_point)
-Write-Host "`n--- [5.2] Tạo index co_so_geo (geo_point mở rộng minh họa) ---" -ForegroundColor Yellow
+# Tạo index co_so_geo hỗ trợ tìm kiếm theo vị trí địa lý
+Write-Host "`n--- Tạo index co_so_geo ---" -ForegroundColor Yellow
 $coSoGeoMapping = @'
 {
   "settings": {
@@ -110,8 +107,8 @@ $coSoGeoMapping = @'
 '@
 Invoke-Es -Method PUT -Path "/co_so_geo" -Body $coSoGeoMapping | Out-Null
 
-# --- [5.3] Nạp dữ liệu hàng loạt qua _bulk API ---
-Write-Host "`n--- [5.3] Nạp dữ liệu từ các file NDJSON qua _bulk API ---" -ForegroundColor Yellow
+# Nạp dữ liệu hàng loạt từ các file NDJSON
+Write-Host "`n--- Nạp dữ liệu từ các file NDJSON ---" -ForegroundColor Yellow
 $dataDir = Join-Path $PSScriptRoot "data"
 foreach ($f in @("phong_search.ndjson", "hoa_don_analytics.ndjson", "co_so_geo.ndjson")) {
     $filePath = Join-Path $dataDir $f

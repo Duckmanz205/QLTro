@@ -54,74 +54,74 @@ foreach ($target in $dbs) {
     switch ($target) {
         "mongodb" {
             if ($runCreate) {
-                Write-Header "MONGODB - 01_create_insert.js (Mục 5.2 & 5.3)"
+                Write-Header "MONGODB - 01_create_insert.js"
                 $f = Join-Path $ScriptRoot "mongodb\01_create_insert.js"
                 Invoke-DockerScript -Container "mongodb" -LocalPath $f -RemoteName "mg_01.js" `
                     -ExecCmd 'mongosh "mongodb://admin:adminpassword@localhost:27017/TroSmartDB?authSource=admin" --quiet --file /tmp/mg_01.js'
             }
             if ($runQuery) {
-                Write-Header "MONGODB - 02_queries.js (Mục 5.4 & 5.5)"
+                Write-Header "MONGODB - 02_queries.js"
                 $f = Join-Path $ScriptRoot "mongodb\02_queries.js"
                 Invoke-DockerScript -Container "mongodb" -LocalPath $f -RemoteName "mg_02.js" `
                     -ExecCmd 'mongosh "mongodb://admin:adminpassword@localhost:27017/TroSmartDB?authSource=admin" --quiet --file /tmp/mg_02.js'
             }
             if ($runBackup) {
-                Write-Header "MONGODB - 03_backup_restore.ps1 (Mục 5.6)"
+                Write-Header "MONGODB - 03_backup_restore.ps1"
                 & (Join-Path $ScriptRoot "mongodb\03_backup_restore.ps1")
                 if ($LASTEXITCODE -ne 0) { throw "MongoDB backup script lỗi" }
             }
         }
         "elasticsearch" {
             if ($runCreate) {
-                Write-Header "ELASTICSEARCH - 01_create_insert.ps1 (Mục 5.2 & 5.3)"
+                Write-Header "ELASTICSEARCH - 01_create_insert.ps1"
                 & (Join-Path $ScriptRoot "elasticsearch\01_create_insert.ps1")
                 if ($LASTEXITCODE -ne 0) { throw "Elasticsearch create_insert lỗi" }
             }
             if ($runQuery) {
-                Write-Header "ELASTICSEARCH - 02_queries.ps1 (Mục 5.4 & 5.5)"
+                Write-Header "ELASTICSEARCH - 02_queries.ps1"
                 & (Join-Path $ScriptRoot "elasticsearch\02_queries.ps1")
                 if ($LASTEXITCODE -ne 0) { throw "Elasticsearch queries lỗi" }
             }
             if ($runBackup) {
-                Write-Header "ELASTICSEARCH - 03_backup_restore.ps1 (Mục 5.6)"
+                Write-Header "ELASTICSEARCH - 03_backup_restore.ps1"
                 & (Join-Path $ScriptRoot "elasticsearch\03_backup_restore.ps1")
                 if ($LASTEXITCODE -ne 0) { throw "Elasticsearch backup lỗi" }
             }
         }
         "neo4j" {
             if ($runCreate) {
-                Write-Header "NEO4J - 01_create_insert.cypher (Mục 5.2 & 5.3)"
+                Write-Header "NEO4J - 01_create_insert.cypher"
                 $f = Join-Path $ScriptRoot "neo4j\01_create_insert.cypher"
                 Invoke-DockerScript -Container "neo4j" -LocalPath $f -RemoteName "nj_01.cypher" `
                     -ExecCmd 'cypher-shell -u neo4j -p adminpassword -f /tmp/nj_01.cypher'
             }
             if ($runQuery) {
-                Write-Header "NEO4J - 02_queries.cypher (Mục 5.4 & 5.5)"
+                Write-Header "NEO4J - 02_queries.cypher"
                 $f = Join-Path $ScriptRoot "neo4j\02_queries.cypher"
                 Invoke-DockerScript -Container "neo4j" -LocalPath $f -RemoteName "nj_02.cypher" `
                     -ExecCmd 'cypher-shell -u neo4j -p adminpassword -f /tmp/nj_02.cypher'
             }
             if ($runBackup) {
-                Write-Header "NEO4J - 03_backup_restore.ps1 (Mục 5.6)"
+                Write-Header "NEO4J - 03_backup_restore.ps1"
                 & (Join-Path $ScriptRoot "neo4j\03_backup_restore.ps1")
                 if ($LASTEXITCODE -ne 0) { throw "Neo4j backup lỗi" }
             }
         }
         "redis" {
             if ($runCreate) {
-                Write-Header "REDIS - 01_create_insert.redis (Mục 5.2 & 5.3)"
+                Write-Header "REDIS - 01_create_insert.redis"
                 $f = Join-Path $ScriptRoot "redis\01_create_insert.redis"
                 Invoke-DockerScript -Container "redis" -LocalPath $f -RemoteName "rd_01.redis" `
                     -ExecCmd "sed 's/\r$//' /tmp/rd_01.redis | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | redis-cli"
             }
             if ($runQuery) {
-                Write-Header "REDIS - 02_queries.redis (Mục 5.4 & 5.5)"
+                Write-Header "REDIS - 02_queries.redis"
                 $f = Join-Path $ScriptRoot "redis\02_queries.redis"
                 Invoke-DockerScript -Container "redis" -LocalPath $f -RemoteName "rd_02.redis" `
                     -ExecCmd "sed 's/\r$//' /tmp/rd_02.redis | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | redis-cli"
             }
             if ($runBackup) {
-                Write-Header "REDIS - 03_backup_restore.ps1 (Mục 5.6)"
+                Write-Header "REDIS - 03_backup_restore.ps1"
                 & (Join-Path $ScriptRoot "redis\03_backup_restore.ps1")
                 if ($LASTEXITCODE -ne 0) { throw "Redis backup lỗi" }
             }

@@ -1,7 +1,4 @@
-﻿# ============================================================================
-# HỆ CSDL: Neo4j 5.12 (Graph Database)
-# MỤC 5.6: EXPORT / IMPORT CSV VÀ BACKUP / RESTORE DỮ LIỆU ĐỒ THỊ
-# ============================================================================
+﻿# Script export/import CSV và dump/load Neo4j
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -23,11 +20,11 @@ function Wait-Neo4jReady {
 }
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "MỤC 5.6: EXPORT / LOAD CSV & DUMP / LOAD (NEO4J)" -ForegroundColor Cyan
+Write-Host "EXPORT / LOAD CSV & DUMP / LOAD (NEO4J)" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
-# 1. Export danh sách :Phong ra CSV và nạp thử qua LOAD CSV
-Write-Host "`n--- [NJ-BK01] Export :Phong ra CSV và kiểm thử LOAD CSV ---" -ForegroundColor Yellow
+# Export danh sách phòng ra CSV và import lại bằng LOAD CSV
+Write-Host "`n--- Export :Phong ra CSV và kiểm tra LOAD CSV ---" -ForegroundColor Yellow
 $exportCypher = "MATCH (p:Phong)-[:THUOC]->(c:CoSo) RETURN p.id AS id, p.soPhong AS soPhong, p.giaThue AS giaThue, p.dienTich AS dienTich, p.trangThai AS trangThai, c.id AS maCoSo ORDER BY p.id;"
 $rawLines = docker exec neo4j cypher-shell -u neo4j -p adminpassword --format plain $exportCypher
 if ($LASTEXITCODE -ne 0) { throw "Export Neo4j thất bại" }
@@ -58,8 +55,8 @@ Write-Host "Số nút Phong gốc: $origPhong | PhongImportTest (LOAD CSV): $imp
 docker exec neo4j cypher-shell -u neo4j -p adminpassword "MATCH (n:PhongImportTest) DETACH DELETE n;" | Out-Null
 if ($origPhong -ne $impPhong) { throw "LOAD CSV không khớp số lượng nút ($origPhong vs $impPhong)" }
 
-# 2. Backup & Restore bằng neo4j-admin database dump / load
-Write-Host "`n--- [NJ-BK02] Dump toàn bộ DB -> Xóa toàn bộ đồ thị -> Load lại -> Đếm lại ---" -ForegroundColor Yellow
+# Dump toàn bộ database, xóa đồ thị rồi load lại và đếm lại
+Write-Host "`n--- Dump toàn bộ DB, xóa dữ liệu, load lại và đếm lại ---" -ForegroundColor Yellow
 $beforeNodes = (docker exec neo4j cypher-shell -u neo4j -p adminpassword --format plain "MATCH (n) RETURN count(n) AS c;" | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -Last 1).Trim()
 $beforeRels  = (docker exec neo4j cypher-shell -u neo4j -p adminpassword --format plain "MATCH ()-[r]->() RETURN count(r) AS c;" | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -Last 1).Trim()
 Write-Host "1) Trước backup: $beforeNodes nút, $beforeRels quan hệ"

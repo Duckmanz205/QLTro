@@ -194,7 +194,9 @@ class _AdEditHopDongState extends State<AdEditHopDong> {
                           children: [
                             const Icon(Icons.meeting_room, color: Color(0xFF2DDCB1), size: 16),
                             const SizedBox(width: 6),
-                            Text(_thongTinPhong, style: const TextStyle(color: Color(0xFF2DDCB1), fontSize: 13, fontWeight: FontWeight.w600)),
+                            Expanded(
+                              child: Text(_thongTinPhong, style: const TextStyle(color: Color(0xFF2DDCB1), fontSize: 13, fontWeight: FontWeight.w600)),
+                            ),
                           ],
                         ),
                       ],

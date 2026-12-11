@@ -1,11 +1,8 @@
-// ============================================================================
-// HỆ CSDL: MongoDB 6.0 (Document Database)
-// MỤC 5.2 & 5.3: TẠO DATABASE, COLLECTION, SCHEMA VALIDATION, INDEX & INSERT DỮ LIỆU
-// ============================================================================
+// Tạo database, collection, validation, index và nạp dữ liệu mẫu MongoDB
 
 db = db.getSiblingDB("TroSmartDB");
 
-print("--- [5.2] Xóa dữ liệu cũ và tạo mới 16 collection kèm $jsonSchema ---");
+print("--- Xóa dữ liệu cũ và tạo 16 collection kèm validation ---");
 const collectionsToReset = [
   "NganHang", "TienIch", "NguoiQuanLy", "TaiKhoan", "KhachThue",
   "CoSo", "Phong", "HopDongThue", "ChiSoDienNuoc", "HoaDon",
@@ -381,7 +378,7 @@ db.createCollection("Counters", {
   }
 });
 
-print("--- [5.2] Tạo các Index tối ưu theo quy tắc ESR (Equality - Sort - Range) ---");
+print("--- Tạo các index tối ưu truy vấn ---");
 db.TaiKhoan.createIndex({ TenDangNhap: 1 }, { unique: true, name: "idx_taikhoan_tendangnhap_unique" });
 db.KhachThue.createIndex({ cccd: 1 }, { unique: true, partialFilterExpression: { cccd: { $type: "string" } }, name: "idx_khachthue_cccd_unique" });
 db.Phong.createIndex({ MaCoSo: 1, TrangThai: 1, GiaThue: 1 }, { name: "idx_phong_coso_trangthai_gia" });
@@ -396,7 +393,7 @@ db.TinNhan.createIndex({ ConversationKey: 1, NgayGui: -1 }, { name: "idx_tinnhan
 db.ThongBao.createIndex({ MaKhach: 1, DaDoc: 1, NgayGui: -1 }, { name: "idx_thongbao_khach_dadoc" });
 db.LichHenXemPhong.createIndex({ MaPhong: 1, ThoiGianHen: 1 }, { name: "idx_lichhen_phong_thoigian" });
 
-print("--- [5.3] Chèn dữ liệu đầy đủ cho toàn bộ 16 collection ---");
+print("--- Nạp dữ liệu mẫu cho 16 collection ---");
 
 db.NganHang.insertMany([
   { "_id": NumberInt(1), "TenNganHang": "Ngân hàng TMCP Công Thương Việt Nam", "TenVietTat": "VietinBank", "MaBin": "970415" },

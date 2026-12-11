@@ -1,6 +1,4 @@
-﻿# ============================================================================
-# HÀM HỖ TRỢ GỌI REST API ELASTICSEARCH CHUẨN UTF-8 TRÊN POWERSHELL 5.1
-# ============================================================================
+﻿# Hàm hỗ trợ gọi REST API Elasticsearch chuẩn UTF-8
 
 $script:EsBaseUrl = "http://localhost:9200"
 

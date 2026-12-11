@@ -31,27 +31,31 @@ class UserAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             )
           : null,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryPurple,
-              shape: BoxShape.circle,
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: const BoxDecoration(
+                color: AppColors.primaryPurple,
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          const Text(
-            'TroSmart',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppColors.textDark,
-              fontSize: 22,
+            const SizedBox(width: 8),
+            const Text(
+              'TroSmart',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+                fontSize: 22,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: actions ??
           [
@@ -69,7 +73,7 @@ class UserAppBar extends StatelessWidget implements PreferredSizeWidget {
                             hoTen.isNotEmpty ? hoTen : 'Khách thuê';
                         return Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 8),
+                              horizontal: 10, vertical: 8),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF3F4F6),
                             borderRadius: BorderRadius.circular(20),
@@ -82,7 +86,7 @@ class UserAppBar extends StatelessWidget implements PreferredSizeWidget {
                               const SizedBox(width: 6),
                               ConstrainedBox(
                                 constraints:
-                                    const BoxConstraints(maxWidth: 140),
+                                    const BoxConstraints(maxWidth: 105),
                                 child: Text(
                                   displayLabel,
                                   overflow: TextOverflow.ellipsis,

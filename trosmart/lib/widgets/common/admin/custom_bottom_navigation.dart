@@ -60,32 +60,55 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 20)],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          GestureDetector(
-            onTap: () => _navigate(context, 0),
-            child: NavItem(icon: Icons.home_outlined, label: 'Trang chủ', isActive: currentIndex == 0),
-          ),
-          GestureDetector(
-            onTap: () => _navigate(context, 1),
-            child: NavItem(icon: Icons.description, label: 'Hóa đơn', isActive: currentIndex == 1),
-          ),
-          GestureDetector(
-            onTap: () => _navigate(context, 2),
-            child: NavItem(icon: Icons.business_outlined, label: 'Phòng', isActive: currentIndex == 2),
-          ),
-          GestureDetector(
-            onTap: () => _navigate(context, 3),
-            child: NavItem(icon: Icons.person_outline_rounded, label: 'Tài khoản', isActive: currentIndex == 3),
-          ),
-        ],
+      child: SafeArea(
+        top: false,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _navigate(context, 0),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NavItem(icon: Icons.home_outlined, label: 'Trang chủ', isActive: currentIndex == 0),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _navigate(context, 1),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NavItem(icon: Icons.description, label: 'Hóa đơn', isActive: currentIndex == 1),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _navigate(context, 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NavItem(icon: Icons.business_outlined, label: 'Phòng', isActive: currentIndex == 2),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _navigate(context, 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: NavItem(icon: Icons.person_outline_rounded, label: 'Tài khoản', isActive: currentIndex == 3),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

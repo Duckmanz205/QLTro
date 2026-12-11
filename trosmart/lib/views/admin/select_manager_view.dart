@@ -144,7 +144,7 @@ class _SelectManagerViewState extends State<SelectManagerView> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Chọn quản lý từ database',
+                              'Chọn quản lý phụ trách',
                               style: TextStyle(
                                 color: Color(0xFF6B7280),
                                 fontSize: 13,
@@ -188,7 +188,7 @@ class _SelectManagerViewState extends State<SelectManagerView> {
                         ),
                         SizedBox(height: 6),
                         Text(
-                          'Danh sách này lấy trực tiếp từ database.',
+                          'Chọn tài khoản quản lý để tiếp tục.',
                           style: TextStyle(
                             color: Color(0xFF6B7280),
                             fontSize: 12.5,

@@ -1,28 +1,25 @@
-// ============================================================================
-// HỆ CSDL: Neo4j 5.12 (Graph Database)
-// MỤC 5.2 & 5.3: TẠO RÀNG BUỘC, CHỈ MỤC VÀ NẠP ĐỒ THỊ QUAN HỆ
-// ============================================================================
+// Tạo ràng buộc, index và nạp dữ liệu đồ thị Neo4j
 
-// --- [5.2] Làm sạch đồ thị cũ ---
+// Xóa dữ liệu cũ
 MATCH (n) DETACH DELETE n;
 
-// Chỉ tạo RANGE index cho KhachThue(id) và Phong(id) để tương thích lệnh MERGE của ứng dụng
+// Tạo index cho các nút chính
 CREATE INDEX idx_khachthue_id IF NOT EXISTS FOR (k:KhachThue) ON (k.id);
 CREATE INDEX idx_phong_id IF NOT EXISTS FOR (p:Phong) ON (p.id);
 CREATE INDEX idx_phong_giathue IF NOT EXISTS FOR (p:Phong) ON (p.giaThue);
 
-// Ràng buộc duy nhất cho các thực thể mở rộng minh họa
+// Tạo ràng buộc duy nhất cho các thực thể
 CREATE CONSTRAINT uq_coso_id IF NOT EXISTS FOR (c:CoSo) REQUIRE c.id IS UNIQUE;
 CREATE CONSTRAINT uq_tienich_id IF NOT EXISTS FOR (t:TienIch) REQUIRE t.id IS UNIQUE;
 CREATE CONSTRAINT uq_nguoiquanly_id IF NOT EXISTS FOR (q:NguoiQuanLy) REQUIRE q.id IS UNIQUE;
 
-// Chỉ mục toàn văn tìm kiếm nhanh phòng theo số phòng và mô tả
+// Tạo fulltext index tìm kiếm phòng theo số phòng và mô tả
 CREATE FULLTEXT INDEX phong_fulltext IF NOT EXISTS FOR (p:Phong) ON EACH [p.soPhong, p.moTa];
 
 SHOW INDEXES;
 SHOW CONSTRAINTS;
 
-// --- [5.3] Nạp nút và cạnh quan hệ khớp ID với MongoDB ---
+// Nạp các nút và quan hệ mẫu
 UNWIND [{id: 1, hoTen: "Nguyễn Văn A", sdt: "0900000001"}, {id: 2, hoTen: "Trần Văn B", sdt: "0900000002"}] AS row
 MERGE (q:NguoiQuanLy {id: row.id}) SET q.hoTen = row.hoTen, q.sdt = row.sdt;
 

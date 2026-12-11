@@ -27,5 +27,25 @@ namespace PhongTroAPI.Services
         {
             await _graphRepo.AddRentRelationAsync(maKhach, maPhong);
         }
+
+        public async Task UpsertPhongNodeAsync(int maPhong, decimal giaThue, double? dienTich)
+        {
+            await _graphRepo.UpsertPhongNodeAsync(maPhong, giaThue, dienTich);
+        }
+
+        public async Task DeletePhongNodeAsync(int maPhong)
+        {
+            await _graphRepo.DeletePhongNodeAsync(maPhong);
+        }
+
+        public async Task UpsertKhachThueNodeAsync(int maKhach, string? hoTen)
+        {
+            await _graphRepo.UpsertKhachThueNodeAsync(maKhach, hoTen);
+        }
+
+        public async Task DeleteKhachThueNodeAsync(int maKhach)
+        {
+            await _graphRepo.DeleteKhachThueNodeAsync(maKhach);
+        }
     }
 }

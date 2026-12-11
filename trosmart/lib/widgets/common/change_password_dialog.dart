@@ -18,14 +18,15 @@ Future<void> showChangePasswordDialog(BuildContext context) async {
       return StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
+            scrollable: true,
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: const Text(
               'Đổi mật khẩu',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
-            content: SizedBox(
-              width: 380,
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
               child: Form(
                 key: formKey,
                 child: Column(

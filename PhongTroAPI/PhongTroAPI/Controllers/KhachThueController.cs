@@ -4,6 +4,7 @@ using PhongTroAPI.Entities;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using PhongTroAPI.Repositories.Mongo;
+using PhongTroAPI.Services;
 using System.Linq;
 
 namespace PhongTroAPI.Controllers
@@ -19,6 +20,7 @@ namespace PhongTroAPI.Controllers
         private readonly CoSoRepository _coSoRepo;
         private readonly CounterRepository _counterRepo;
         private readonly TaiKhoanRepository _taiKhoanRepo;
+        private readonly GraphService _graphService;
 
         public KhachThueController(
             KhachThueRepository khachThueRepo,
@@ -26,7 +28,8 @@ namespace PhongTroAPI.Controllers
             PhongRepository phongRepo,
             CoSoRepository coSoRepo,
             CounterRepository counterRepo,
-            TaiKhoanRepository taiKhoanRepo)
+            TaiKhoanRepository taiKhoanRepo,
+            GraphService graphService)
         {
             _khachThueRepo = khachThueRepo;
             _hopDongRepo = hopDongRepo;
@@ -34,6 +37,7 @@ namespace PhongTroAPI.Controllers
             _coSoRepo = coSoRepo;
             _counterRepo = counterRepo;
             _taiKhoanRepo = taiKhoanRepo;
+            _graphService = graphService;
         }
 
         // GET: api/KhachThue
@@ -105,6 +109,7 @@ namespace PhongTroAPI.Controllers
             existingKhach.TrangThai = khachThue.TrangThai ?? existingKhach.TrangThai;
 
             await _khachThueRepo.UpdateAsync(id, existingKhach);
+            await _graphService.UpsertKhachThueNodeAsync(existingKhach.MaKhach, existingKhach.HoTen);
 
             return NoContent();
         }
@@ -123,6 +128,7 @@ namespace PhongTroAPI.Controllers
             khachThue.TrangThai ??= "Hoạt động";
 
             await _khachThueRepo.CreateAsync(khachThue);
+            await _graphService.UpsertKhachThueNodeAsync(khachThue.MaKhach, khachThue.HoTen);
             return CreatedAtAction(nameof(GetKhachThue), new { id = khachThue.MaKhach }, khachThue);
         }
 
@@ -148,6 +154,7 @@ namespace PhongTroAPI.Controllers
             }
 
             await _khachThueRepo.DeleteAsync(id);
+            await _graphService.DeleteKhachThueNodeAsync(id);
 
             // Gỡ liên kết MaKhach trên tài khoản nếu có
             var allAccounts = await _taiKhoanRepo.GetAllAsync();

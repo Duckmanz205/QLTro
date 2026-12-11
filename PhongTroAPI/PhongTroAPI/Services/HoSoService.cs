@@ -16,19 +16,22 @@ namespace PhongTroAPI.Services
         private readonly NguoiQuanLyRepository _nguoiQuanLyRepo;
         private readonly CounterRepository _counterRepo;
         private readonly HopDongRepository _hopDongRepo;
+        private readonly GraphService _graphService;
 
         public HoSoService(
             TaiKhoanRepository taiKhoanRepo,
             KhachThueRepository khachThueRepo,
             NguoiQuanLyRepository nguoiQuanLyRepo,
             CounterRepository counterRepo,
-            HopDongRepository hopDongRepo)
+            HopDongRepository hopDongRepo,
+            GraphService graphService)
         {
             _taiKhoanRepo = taiKhoanRepo;
             _khachThueRepo = khachThueRepo;
             _nguoiQuanLyRepo = nguoiQuanLyRepo;
             _counterRepo = counterRepo;
             _hopDongRepo = hopDongRepo;
+            _graphService = graphService;
         }
 
         public async Task<HoSoDto> LayHoSoBanThanAsync(string? maKhachClaim, string? maTaiKhoanClaim = null, CancellationToken cancellationToken = default)
@@ -72,6 +75,7 @@ namespace PhongTroAPI.Services
             };
 
             await _khachThueRepo.CreateAsync(entity);
+            await _graphService.UpsertKhachThueNodeAsync(entity.MaKhach, entity.HoTen);
 
             tk.MaKhach = newMaKhach;
             await _taiKhoanRepo.UpdateAsync(tk.MaTaiKhoan, tk);
@@ -97,6 +101,7 @@ namespace PhongTroAPI.Services
             entity.NoiCapCccd = NormalizeOptional(request.NoiCapCccd);
 
             await _khachThueRepo.UpdateAsync(maKhach, entity);
+            await _graphService.UpsertKhachThueNodeAsync(entity.MaKhach, entity.HoTen);
 
             return MapKhachThueToDto(entity);
         }
@@ -122,6 +127,7 @@ namespace PhongTroAPI.Services
                 throw new InvalidOperationException("Không thể xóa hồ sơ khi đang có hợp đồng thuê hiệu lực.");
 
             await _khachThueRepo.DeleteAsync(maKhach);
+            await _graphService.DeleteKhachThueNodeAsync(maKhach);
 
             tk.MaKhach = null;
             await _taiKhoanRepo.UpdateAsync(tk.MaTaiKhoan, tk);
@@ -170,6 +176,7 @@ namespace PhongTroAPI.Services
                 khach.NoiCapCccd = NormalizeOptional(request.NoiCapCccd);
 
                 await _khachThueRepo.UpdateAsync(tk.MaKhach.Value, khach);
+                await _graphService.UpsertKhachThueNodeAsync(khach.MaKhach, khach.HoTen);
                 return MapKhachThueToDto(khach);
             }
             if (IsManagerRole(tk.VaiTro) && tk.MaQuanLy.HasValue)

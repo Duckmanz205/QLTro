@@ -736,6 +736,7 @@ class _AddCoSoViewState extends State<AddCoSoView> {
   Widget _loaiHinhDropdown() {
     return DropdownButtonFormField<String>(
       value: _loaiHinh,
+      isExpanded: true,
       decoration: _inputDecoration(
         label: 'Loại hình',
         hint: '',

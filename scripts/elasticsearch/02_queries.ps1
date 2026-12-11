@@ -1,7 +1,4 @@
-﻿# ============================================================================
-# HỆ CSDL: Elasticsearch 8.10 (Search & Analytics Engine)
-# MỤC 5.4 & 5.5: TRUY VẤN CƠ BẢN VÀ TRUY VẤN NÂNG CAO
-# ============================================================================
+﻿# Các câu lệnh truy vấn cơ bản và nâng cao Elasticsearch
 
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -10,11 +7,11 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 . (Join-Path $PSScriptRoot "_es_helper.ps1")
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "MỤC 5.4: TRUY VẤN CƠ BẢN (ELASTICSEARCH)" -ForegroundColor Cyan
+Write-Host "TRUY VẤN CƠ BẢN (ELASTICSEARCH)" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
-# [ES-B01] Nghiệp vụ: Đồng bộ chỉ mục một phòng trọ mới thêm vào hệ thống tìm kiếm (bản ghi tạm)
-Write-Host "`n--- [ES-B01] Thêm mới document phòng tạm id=9001 vào phong_search ---" -ForegroundColor Yellow
+# Thêm mới 1 phòng vào index tìm kiếm
+Write-Host "`n--- Thêm mới 1 phòng vào phong_search ---" -ForegroundColor Yellow
 $doc9001 = @'
 {
   "id": 9001,
@@ -30,8 +27,8 @@ $doc9001 = @'
 '@
 Invoke-Es -Method PUT -Path "/phong_search/_doc/9001?refresh=true" -Body $doc9001 | Out-Null
 
-# [ES-B02] Nghiệp vụ: Tìm kiếm phòng theo từ khóa tiếng Việt không dấu (gõ 'may lanh' khớp 'máy lạnh')
-Write-Host "`n--- [ES-B02] Tìm kiếm toàn văn không dấu với từ khóa 'may lanh' ---" -ForegroundColor Yellow
+# Tìm kiếm phòng theo từ khóa không dấu
+Write-Host "`n--- Tìm kiếm phòng với từ khóa 'may lanh' ---" -ForegroundColor Yellow
 $qB02 = @'
 {
   "size": 5,
@@ -45,8 +42,8 @@ $qB02 = @'
 '@
 Invoke-Es -Method POST -Path "/phong_search/_search" -Body $qB02 | Out-Null
 
-# [ES-B03] Nghiệp vụ: Lọc phòng đang trống theo khoảng giá thuê, sắp xếp tăng dần và phân trang
-Write-Host "`n--- [ES-B03] Lọc phòng trống giá 2tr-3.5tr, sắp xếp giá tăng dần và phân trang ---" -ForegroundColor Yellow
+# Lọc phòng trống theo khoảng giá, sắp xếp tăng dần và phân trang
+Write-Host "`n--- Lọc phòng trống giá 2tr-3.5tr có phân trang ---" -ForegroundColor Yellow
 $qB03 = @'
 {
   "from": 0,
@@ -67,27 +64,27 @@ $qB03 = @'
 '@
 Invoke-Es -Method POST -Path "/phong_search/_search" -Body $qB03 | Out-Null
 
-# [ES-B04] Nghiệp vụ: Cập nhật giá thuê của phòng sau khi chủ trọ điều chỉnh giá
-Write-Host "`n--- [ES-B04] Cập nhật giá thuê phòng tạm 9001 (_update) ---" -ForegroundColor Yellow
+# Cập nhật giá thuê phòng
+Write-Host "`n--- Cập nhật giá thuê phòng ---" -ForegroundColor Yellow
 $qB04 = '{"doc":{"giaThue":2950000.0}}'
 Invoke-Es -Method POST -Path "/phong_search/_update/9001?refresh=true" -Body $qB04 | Out-Null
 
-# [ES-B05] Nghiệp vụ: Xóa phòng khỏi chỉ mục tìm kiếm khi phòng bị xóa
-Write-Host "`n--- [ES-B05] Xóa document phòng tạm 9001 (DELETE) ---" -ForegroundColor Yellow
+# Xóa phòng khỏi index tìm kiếm
+Write-Host "`n--- Xóa phòng khỏi index ---" -ForegroundColor Yellow
 Invoke-Es -Method DELETE -Path "/phong_search/_doc/9001?refresh=true" | Out-Null
 
-# [ES-B06] Nghiệp vụ: Đếm nhanh số lượng phòng đang trống thuộc cơ sở 1
-Write-Host "`n--- [ES-B06] Đếm số phòng trống tại cơ sở 1 (_count) ---" -ForegroundColor Yellow
+# Đếm số phòng trống tại cơ sở 1
+Write-Host "`n--- Đếm số phòng trống tại cơ sở 1 ---" -ForegroundColor Yellow
 $qB06 = '{"query":{"bool":{"filter":[{"term":{"maCoSo":1}},{"term":{"trangThai":1}}]}}}'
 Invoke-Es -Method POST -Path "/phong_search/_count" -Body $qB06 | Out-Null
 
 
 Write-Host "`n=================================================================" -ForegroundColor Cyan
-Write-Host "MỤC 5.5: TRUY VẤN NÂNG CAO (ELASTICSEARCH)" -ForegroundColor Cyan
+Write-Host "TRUY VẤN NÂNG CAO (ELASTICSEARCH)" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
-# [ES-A01] Nghiệp vụ: Tìm kiếm mờ chịu lỗi gõ sai chính tả trên tên phòng và mô tả kèm tô sáng từ khóa
-Write-Host "`n--- [ES-A01] Multi-match + fuzziness AUTO + highlight từ khóa ---" -ForegroundColor Yellow
+# Tìm kiếm gần đúng (chịu lỗi chính tả) và tô sáng từ khóa
+Write-Host "`n--- Tìm kiếm gần đúng và highlight từ khóa ---" -ForegroundColor Yellow
 $qA01 = @'
 {
   "size": 5,
@@ -108,8 +105,8 @@ $qA01 = @'
 '@
 Invoke-Es -Method POST -Path "/phong_search/_search" -Body $qA01 | Out-Null
 
-# [ES-A02] Nghiệp vụ: Thống kê số lượng phòng và mức giá min/avg/max theo từng cơ sở trọ
-Write-Host "`n--- [ES-A02] Aggregation thống kê giá phòng theo từng cơ sở (terms + stats) ---" -ForegroundColor Yellow
+# Thống kê số lượng và giá phòng min/avg/max theo từng cơ sở
+Write-Host "`n--- Thống kê giá phòng theo từng cơ sở ---" -ForegroundColor Yellow
 $qA02 = @'
 {
   "size": 0,
@@ -127,8 +124,8 @@ $qA02 = @'
 '@
 Invoke-Es -Method POST -Path "/phong_search/_search" -Body $qA02 | Out-Null
 
-# [ES-A03] Nghiệp vụ: Thống kê phân bổ phòng trọ theo từng phân khúc giá thuê
-Write-Host "`n--- [ES-A03] Range aggregation phân khúc giá phòng ---" -ForegroundColor Yellow
+# Thống kê số phòng theo từng phân khúc giá
+Write-Host "`n--- Thống kê phân khúc giá phòng ---" -ForegroundColor Yellow
 $qA03 = @'
 {
   "size": 0,
@@ -148,8 +145,8 @@ $qA03 = @'
 '@
 Invoke-Es -Method POST -Path "/phong_search/_search" -Body $qA03 | Out-Null
 
-# [ES-A04] Nghiệp vụ: Tổng hợp doanh thu đã thu và công nợ còn lại theo từng tháng phục vụ biểu đồ thống kê
-Write-Host "`n--- [ES-A04] Date histogram doanh thu & công nợ theo tháng trên hoa_don_analytics ---" -ForegroundColor Yellow
+# Tổng hợp doanh thu và công nợ theo từng tháng
+Write-Host "`n--- Tổng hợp doanh thu và công nợ theo tháng ---" -ForegroundColor Yellow
 $qA04 = @'
 {
   "size": 0,
@@ -171,8 +168,8 @@ $qA04 = @'
 '@
 Invoke-Es -Method POST -Path "/hoa_don_analytics/_search" -Body $qA04 | Out-Null
 
-# [ES-A05] Nghiệp vụ: Tìm các cơ sở trọ gần vị trí trung tâm Quận 1 trong bán kính 5km, sắp xếp gần nhất trước (mở rộng minh họa)
-Write-Host "`n--- [ES-A05] Tìm cơ sở trong bán kính 5km quanh Quận 1 (geo_distance) ---" -ForegroundColor Yellow
+# Tìm cơ sở trọ trong bán kính 5km quanh Quận 1
+Write-Host "`n--- Tìm cơ sở trong bán kính 5km quanh Quận 1 ---" -ForegroundColor Yellow
 $qA05 = @'
 {
   "query": {
@@ -198,8 +195,8 @@ $qA05 = @'
 '@
 Invoke-Es -Method POST -Path "/co_so_geo/_search" -Body $qA05 | Out-Null
 
-# [ES-A06] Nghiệp vụ: Xếp hạng đề xuất phòng tốt nhất dựa trên điểm kết hợp giá rẻ và diện tích rộng
-Write-Host "`n--- [ES-A06] Chấm điểm đề xuất phòng theo giá và diện tích (function_score) ---" -ForegroundColor Yellow
+# Xếp hạng đề xuất phòng theo diện tích và giá thuê
+Write-Host "`n--- Xếp hạng đề xuất phòng theo giá và diện tích ---" -ForegroundColor Yellow
 $qA06 = @'
 {
   "size": 5,
@@ -228,8 +225,8 @@ $qA06 = @'
 '@
 Invoke-Es -Method POST -Path "/phong_search/_search" -Body $qA06 | Out-Null
 
-# [ES-A07] Nghiệp vụ: Lọc phòng có đồng thời nhiều tiện ích bắt buộc (Wifi + Máy lạnh) và lấy 2 phòng rẻ nhất mỗi cơ sở
-Write-Host "`n--- [ES-A07] Lọc đa tiện ích đồng thời + top_hits mỗi cơ sở ---" -ForegroundColor Yellow
+# Lọc phòng có đủ Wifi + Máy lạnh và lấy 2 phòng rẻ nhất mỗi cơ sở
+Write-Host "`n--- Lọc phòng nhiều tiện ích và lấy top rẻ nhất mỗi cơ sở ---" -ForegroundColor Yellow
 $qA07 = @'
 {
   "size": 0,

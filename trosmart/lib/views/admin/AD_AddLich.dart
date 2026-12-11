@@ -444,7 +444,7 @@ class _AdAddLichState extends State<AdAddLich> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
           color: const Color(0xFFF9FAFB),
           borderRadius: BorderRadius.circular(12),
@@ -453,7 +453,14 @@ class _AdAddLichState extends State<AdAddLich> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(text, style: const TextStyle(fontSize: 14)),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(text, style: const TextStyle(fontSize: 14)),
+              ),
+            ),
+            const SizedBox(width: 4),
             Icon(icon, size: 16, color: AppTheme.deepPurple),
           ],
         ),

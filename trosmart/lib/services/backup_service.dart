@@ -5,78 +5,63 @@ import 'package:http/http.dart' as http;
 import '../logic/auth/auth_service.dart';
 import '../shared/api_constants.dart';
 
-class CollectionStat {
-  final String name;
-  final int count;
-
-  const CollectionStat({
-    required this.name,
-    required this.count,
-  });
-
-  factory CollectionStat.fromJson(Map<String, dynamic> json) {
-    return CollectionStat(
-      name: json['name']?.toString() ?? '',
-      count: (json['count'] as num?)?.toInt() ?? 0,
-    );
-  }
-}
-
-class BackupSnapshotItem {
+class BackupFileInfo {
   final String fileName;
-  final String createdAt;
-  final double sizeKb;
-  final int collectionsCount;
+  final DateTime? createdAt;
+  final int sizeBytes;
   final int totalDocuments;
 
-  const BackupSnapshotItem({
+  const BackupFileInfo({
     required this.fileName,
     required this.createdAt,
-    required this.sizeKb,
-    required this.collectionsCount,
+    required this.sizeBytes,
     required this.totalDocuments,
   });
 
-  factory BackupSnapshotItem.fromJson(Map<String, dynamic> json) {
-    return BackupSnapshotItem(
+  factory BackupFileInfo.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['createdAt']?.toString();
+    return BackupFileInfo(
       fileName: json['fileName']?.toString() ?? '',
-      createdAt: json['createdAt']?.toString() ?? '',
-      sizeKb: (json['sizeKb'] as num?)?.toDouble() ?? 0,
-      collectionsCount: (json['collectionsCount'] as num?)?.toInt() ?? 0,
+      createdAt: rawDate != null ? DateTime.tryParse(rawDate) : null,
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
       totalDocuments: (json['totalDocuments'] as num?)?.toInt() ?? 0,
     );
   }
 }
 
-class BackupOverview {
-  final String databaseName;
-  final int collectionsCount;
+class BackupStatusData {
   final int totalDocuments;
-  final List<CollectionStat> collections;
-  final List<BackupSnapshotItem> backups;
+  final List<BackupFileInfo> backups;
 
-  const BackupOverview({
-    required this.databaseName,
-    required this.collectionsCount,
+  const BackupStatusData({
     required this.totalDocuments,
-    required this.collections,
     required this.backups,
   });
 
-  factory BackupOverview.fromJson(Map<String, dynamic> json) {
-    final rawCols = (json['collections'] as List<dynamic>?) ?? [];
+  factory BackupStatusData.fromJson(Map<String, dynamic> json) {
     final rawBackups = (json['backups'] as List<dynamic>?) ?? [];
-
-    return BackupOverview(
-      databaseName: json['databaseName']?.toString() ?? 'TroSmartDB',
-      collectionsCount: (json['collectionsCount'] as num?)?.toInt() ?? 0,
+    return BackupStatusData(
       totalDocuments: (json['totalDocuments'] as num?)?.toInt() ?? 0,
-      collections: rawCols
-          .map((e) => CollectionStat.fromJson(e as Map<String, dynamic>))
-          .toList(),
       backups: rawBackups
-          .map((e) => BackupSnapshotItem.fromJson(e as Map<String, dynamic>))
+          .map((e) => BackupFileInfo.fromJson(e as Map<String, dynamic>))
           .toList(),
+    );
+  }
+}
+
+class BackupRestoreResult {
+  final String fileName;
+  final int restoredDocuments;
+
+  const BackupRestoreResult({
+    required this.fileName,
+    required this.restoredDocuments,
+  });
+
+  factory BackupRestoreResult.fromJson(Map<String, dynamic> json) {
+    return BackupRestoreResult(
+      fileName: json['fileName']?.toString() ?? '',
+      restoredDocuments: (json['restoredDocuments'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -92,55 +77,57 @@ class BackupService {
     };
   }
 
-  Future<BackupOverview> getOverview() async {
-    final uri = Uri.parse('${ApiConstants.baseUrl}/backup/list');
+  String _extractError(http.Response response, String fallback) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic> && decoded['message'] != null) {
+        return decoded['message'].toString();
+      }
+    } catch (_) {}
+    return '$fallback (HTTP ${response.statusCode})';
+  }
+
+  Future<BackupStatusData> getStatus() async {
+    final uri = Uri.parse('${ApiConstants.baseUrl}/backup/status');
     final response = await http.get(uri, headers: await _getHeaders());
-
     if (response.statusCode != 200) {
-      throw Exception(
-        'Không thể tải danh sách sao lưu (${response.statusCode})',
-      );
+      throw Exception(_extractError(response, 'Không tải được trạng thái sao lưu'));
     }
-
-    return BackupOverview.fromJson(
+    return BackupStatusData.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
   }
 
-  Future<BackupSnapshotItem> createBackup() async {
+  Future<BackupFileInfo> createBackup() async {
     final uri = Uri.parse('${ApiConstants.baseUrl}/backup/create');
     final response = await http.post(uri, headers: await _getHeaders());
-
     if (response.statusCode != 200) {
-      throw Exception('Tạo bản sao lưu thất bại (${response.statusCode})');
+      throw Exception(_extractError(response, 'Tạo bản sao lưu thất bại'));
     }
-
-    return BackupSnapshotItem.fromJson(
+    return BackupFileInfo.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
   }
 
-  Future<Map<String, dynamic>> restoreBackup(String fileName) async {
-    final uri = Uri.parse(
-      '${ApiConstants.baseUrl}/backup/restore/${Uri.encodeComponent(fileName)}',
-    );
+  Future<BackupRestoreResult> restoreBackup(String fileName) async {
+    final encodedName = Uri.encodeComponent(fileName);
+    final uri = Uri.parse('${ApiConstants.baseUrl}/backup/restore/$encodedName');
+
     final response = await http.post(uri, headers: await _getHeaders());
-
     if (response.statusCode != 200) {
-      throw Exception('Khôi phục dữ liệu thất bại (${response.statusCode})');
+      throw Exception(_extractError(response, 'Khôi phục dữ liệu thất bại'));
     }
-
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    return BackupRestoreResult.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   Future<void> deleteBackup(String fileName) async {
-    final uri = Uri.parse(
-      '${ApiConstants.baseUrl}/backup/${Uri.encodeComponent(fileName)}',
-    );
+    final encodedName = Uri.encodeComponent(fileName);
+    final uri = Uri.parse('${ApiConstants.baseUrl}/backup/$encodedName');
     final response = await http.delete(uri, headers: await _getHeaders());
-
     if (response.statusCode != 200) {
-      throw Exception('Xóa bản sao lưu thất bại (${response.statusCode})');
+      throw Exception(_extractError(response, 'Xóa bản sao lưu thất bại'));
     }
   }
 }

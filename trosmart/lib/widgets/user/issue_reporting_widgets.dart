@@ -24,16 +24,19 @@ class ActionHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Báo cáo sự cố',
-                style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              const Text('Issue Reporting', style: TextStyle(color: Colors.grey)),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Báo cáo sự cố',
+                  style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                const Text('Issue Reporting', style: TextStyle(color: Colors.grey)),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           GestureDetector(
             onTap: onTapCreate,
             child: Container(
@@ -371,51 +374,58 @@ class _NewRequestFormState extends State<NewRequestForm> {
               ),
             ),
           const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _isUploadingImage ? null : _pickAndUploadImage,
-                icon: Icon(
-                  _uploadedImageUrl != null ? Icons.image : Icons.camera_alt_outlined,
-                  size: 18,
-                ),
-                label: Text(_uploadedImageUrl != null ? 'Thay đổi' : 'Chụp hình'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.tealDark,
-                  side: const BorderSide(color: AppColors.userTeal),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                ),
-              ),
-              Row(
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      _titleController.clear();
-                      _descController.clear();
-                      if (widget.onCancel != null) {
-                        widget.onCancel!();
-                      }
-                    },
-                    child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _isUploadingImage ? null : _pickAndUploadImage,
+                  icon: Icon(
+                    _uploadedImageUrl != null ? Icons.image : Icons.camera_alt_outlined,
+                    size: 18,
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submitRequest,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.userPurple,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  label: Text(_uploadedImageUrl != null ? 'Thay đổi' : 'Chụp hình'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.tealDark,
+                    side: const BorderSide(color: AppColors.userTeal),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        _titleController.clear();
+                        _descController.clear();
+                        if (widget.onCancel != null) {
+                          widget.onCancel!();
+                        }
+                      },
+                      child: const Text('Hủy', style: TextStyle(color: Colors.grey)),
                     ),
-                    child: _isSubmitting 
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Gửi'),
-                  ),
-                ],
-              )
-            ],
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: _isSubmitting ? null : _submitRequest,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.userPurple,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      ),
+                      child: _isSubmitting 
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text('Gửi'),
+                    ),
+                  ],
+                )
+              ],
+            ),
           ),
         ],
       ),
@@ -643,9 +653,11 @@ class _IssueHistoryListState extends State<IssueHistoryList> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Hình ảnh minh chứng',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                        const Expanded(
+                          child: Text(
+                            'Hình ảnh minh chứng',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
                         ),
                         Row(
                           children: [
@@ -1173,28 +1185,33 @@ class CompletedStatusDetails extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.star, color: AppColors.tealDark, size: 18),
                 ),
-                child: const Icon(Icons.star, color: AppColors.tealDark, size: 18),
-              ),
-              const SizedBox(width: 12),
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Đánh giá của bạn',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.tealDark)),
-                  Text('Cảm ơn bạn đã phản hồi!',
-                      style: TextStyle(color: AppColors.userTeal, fontSize: 11)),
-                ],
-              ),
-            ],
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Đánh giá của bạn',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.tealDark)),
+                      Text('Cảm ơn bạn đã phản hồi!',
+                          style: TextStyle(color: AppColors.userTeal, fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           Row(
             children: List.generate(
                 5, (index) => const Icon(Icons.star, color: AppColors.userStarGold, size: 14)),

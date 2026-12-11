@@ -226,13 +226,16 @@ class _DetailTile extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 20, color: Colors.grey),
-              const SizedBox(width: 12),
-              Text(label, style: const TextStyle(fontSize: 14)),
-            ],
+          Expanded(
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: Colors.grey),
+                const SizedBox(width: 12),
+                Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
         ],
       ),
@@ -382,33 +385,39 @@ class PaymentHistoryItem extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: (isPaid ? Colors.green : const Color(0xFFB794F4)).withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isPaid ? LucideIcons.checkCircle2 : LucideIcons.clock,
-                  color: isPaid ? Colors.green : const Color(0xFFB794F4),
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text("Tháng $month", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  Text(
-                    isPaid ? "$date • Đã thanh toán" : "$date • Chờ phê duyệt",
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: (isPaid ? Colors.green : const Color(0xFFB794F4)).withOpacity(0.1),
+                    shape: BoxShape.circle,
                   ),
-                ],
-              )
-            ],
+                  child: Icon(
+                    isPaid ? LucideIcons.checkCircle2 : LucideIcons.clock,
+                    color: isPaid ? Colors.green : const Color(0xFFB794F4),
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("Tháng $month", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text(
+                        isPaid ? "$date • Đã thanh toán" : "$date • Chờ phê duyệt",
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                )
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           Text(amount, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
         ],
       ),

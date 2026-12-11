@@ -138,6 +138,7 @@ class _AddPhongViewState extends State<AddPhongView> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Thêm tiện ích mới',
             style: TextStyle(fontWeight: FontWeight.w900),
@@ -822,6 +823,7 @@ class _AddPhongViewState extends State<AddPhongView> {
 
     return DropdownButtonFormField<int>(
       value: _selectedMaCoSo,
+      isExpanded: true,
       decoration: _decoration('Cơ sở *'),
       style: const TextStyle(
         fontSize: 12.5,
@@ -831,7 +833,7 @@ class _AddPhongViewState extends State<AddPhongView> {
       items: _coSoList.map((coso) {
         return DropdownMenuItem<int>(
           value: coso.maCoSo,
-          child: Text(coso.tenCoSo),
+          child: Text(coso.tenCoSo, overflow: TextOverflow.ellipsis),
         );
       }).toList(),
       validator: (value) {
@@ -863,6 +865,7 @@ class _AddPhongViewState extends State<AddPhongView> {
   Widget _buildStatusDropdown() {
     return DropdownButtonFormField<String>(
       value: _trangThai,
+      isExpanded: true,
       decoration: _decoration('Trạng thái phòng'),
       items: const [
         DropdownMenuItem(

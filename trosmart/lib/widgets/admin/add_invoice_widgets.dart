@@ -356,19 +356,25 @@ class FormLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF6A3092),
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.5,
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF6A3092),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
         if (subLabel != null)
-          Text(
-            ' $subLabel',
-            style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.w500),
+          Flexible(
+            child: Text(
+              ' $subLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.w500),
+            ),
           ),
       ],
     );

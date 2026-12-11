@@ -286,9 +286,13 @@ class UtilityFilterSection extends StatelessWidget {
                                 children: [
                                   const Icon(LucideIcons.mapPin, color: AppColors.adminDarkPurple, size: 20),
                                   const SizedBox(width: 12),
-                                  Text(
-                                    facility['tenCoSo'] as String,
-                                    style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.darkAccent),
+                                  Expanded(
+                                    child: Text(
+                                      facility['tenCoSo'] as String,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.darkAccent),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -368,9 +372,10 @@ class UtilityFilterSection extends StatelessWidget {
               topRight: Radius.circular(28),
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -453,6 +458,7 @@ class UtilityFilterSection extends StatelessWidget {
                 child: const Text('Lưu đơn giá', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
               ),
             ],
+            ),
           ),
         );
       },
@@ -548,14 +554,16 @@ class RoomUtilityCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           roomName,
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20),
                         ),
                         if (isInvoiceCreated) ...[
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
@@ -564,6 +572,7 @@ class RoomUtilityCard extends StatelessWidget {
                               border: Border.all(color: Colors.greenAccent.withOpacity(0.3)),
                             ),
                             child: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(LucideIcons.receipt, color: Colors.greenAccent, size: 10),
                                 SizedBox(width: 4),
@@ -572,7 +581,6 @@ class RoomUtilityCard extends StatelessWidget {
                             ),
                           ),
                         ] else if (status == RoomStatus.saved) ...[
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
@@ -581,6 +589,7 @@ class RoomUtilityCard extends StatelessWidget {
                               border: Border.all(color: AppColors.accentTeal.withOpacity(0.3)),
                             ),
                             child: const Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(LucideIcons.check, color: AppColors.accentTeal, size: 10),
                                 SizedBox(width: 4),
@@ -590,7 +599,6 @@ class RoomUtilityCard extends StatelessWidget {
                           ),
                         ],
                         if (status == RoomStatus.vacant) ...[
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
@@ -612,9 +620,12 @@ class RoomUtilityCard extends StatelessWidget {
                         children: [
                            const Icon(LucideIcons.mapPin, color: Colors.white60, size: 12),
                           const SizedBox(width: 4),
-                          Text(
-                            facilityName!,
-                            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12, fontWeight: FontWeight.w500),
+                          Expanded(
+                            child: Text(
+                              facilityName!,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12, fontWeight: FontWeight.w500),
+                            ),
                           ),
                         ],
                       ),
@@ -719,7 +730,7 @@ class RoomUtilityCard extends StatelessWidget {
             children: [
               Icon(icon, color: iconColor, size: 14),
               const SizedBox(width: 4),
-              Text(title, style: TextStyle(color: iconColor, fontSize: 12, fontWeight: FontWeight.bold)),
+              Flexible(child: Text(title, overflow: TextOverflow.ellipsis, style: TextStyle(color: iconColor, fontSize: 12, fontWeight: FontWeight.bold))),
             ],
           ),
           const SizedBox(height: 12),
@@ -763,14 +774,16 @@ class RoomUtilityCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('Tiêu thụ', style: TextStyle(color: Colors.white38, fontSize: 10)),
-                Text(consumption, style: TextStyle(color: iconColor, fontSize: 10, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 4),
+                Flexible(child: Text(consumption, overflow: TextOverflow.ellipsis, style: TextStyle(color: iconColor, fontSize: 10, fontWeight: FontWeight.bold))),
               ],
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('Chi phí', style: TextStyle(color: Colors.white38, fontSize: 10)),
-                Text(cost!, style: TextStyle(color: iconColor, fontSize: 10, fontWeight: FontWeight.bold)),
+                const SizedBox(width: 4),
+                Flexible(child: Text(cost!, overflow: TextOverflow.ellipsis, style: TextStyle(color: iconColor, fontSize: 10, fontWeight: FontWeight.bold))),
               ],
             ),
           ]

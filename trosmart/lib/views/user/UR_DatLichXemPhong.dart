@@ -339,7 +339,7 @@ class _UrDatLichXemPhongState extends State<UrDatLichXemPhong> {
                               padding: EdgeInsets.symmetric(vertical: 20),
                               child: Center(
                                 child: Text(
-                                  'Bạn chưa có lịch hẹn nào dưới DB cả.',
+                                  'Bạn chưa có lịch hẹn xem phòng nào.',
                                   style: TextStyle(
                                     color: Colors.grey,
                                     fontStyle: FontStyle.italic,
@@ -487,18 +487,20 @@ class _UrDatLichXemPhongState extends State<UrDatLichXemPhong> {
             child: const Icon(Icons.bed_outlined, color: Colors.grey),
           ),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Phòng số: ${widget.soPhong}',
-                style: AppTheme.bodyMd.copyWith(fontWeight: FontWeight.bold),
-              ),
-              Text(
-                widget.tenCoSo,
-                style: AppTheme.bodySm.copyWith(color: AppTheme.textSecondary),
-              ),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Phòng số: ${widget.soPhong}',
+                  style: AppTheme.bodyMd.copyWith(fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  widget.tenCoSo,
+                  style: AppTheme.bodySm.copyWith(color: AppTheme.textSecondary),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -725,23 +727,26 @@ class _UrDatLichXemPhongState extends State<UrDatLichXemPhong> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTheme.bodyMd.copyWith(
-                        fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTheme.bodyMd.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: AppTheme.bodySm.copyWith(
-                        color: AppTheme.textSecondary,
+                      Text(
+                        subtitle,
+                        style: AppTheme.bodySm.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,

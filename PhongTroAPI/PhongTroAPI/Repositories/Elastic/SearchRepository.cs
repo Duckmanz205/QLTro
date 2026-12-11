@@ -1,12 +1,19 @@
 using Nest;
 using PhongTroAPI.DataAccess;
 using PhongTroAPI.Entities.Search;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace PhongTroAPI.Repositories.Elastic
 {
+    public class ElasticSearchResult
+    {
+        public List<PhongSearchDoc> Documents { get; set; } = new();
+        public long TookMs { get; set; }
+    }
+
     public class SearchRepository
     {
         private readonly ElasticClient _client;
@@ -29,23 +36,56 @@ namespace PhongTroAPI.Repositories.Elastic
             await _client.DeleteAsync<PhongSearchDoc>(maPhong.ToString(), d => d.Index("phong_search"));
         }
 
-        public async Task<List<PhongSearchDoc>> SearchPhongAsync(string? keyword, decimal? minPrice = null, decimal? maxPrice = null)
+        public async Task DeletePhongByIdAsync(string id)
+        {
+            await _client.DeleteAsync<PhongSearchDoc>(id, d => d.Index("phong_search"));
+        }
+
+        public async Task<List<string>> GetAllPhongIdsAsync()
         {
             var response = await _client.SearchAsync<PhongSearchDoc>(s => s
                 .Index("phong_search")
+                .Size(10000)
+                .Source(false)
+                .Query(q => q.MatchAll())
+            );
+
+            if (!response.IsValid)
+            {
+                return new List<string>();
+            }
+
+            return response.Hits.Select(h => h.Id).ToList();
+        }
+
+        public async Task<ElasticSearchResult> SearchPhongWithMetaAsync(
+            string? keyword,
+            decimal? minPrice = null,
+            decimal? maxPrice = null,
+            bool onlyAvailable = true)
+        {
+            var response = await _client.SearchAsync<PhongSearchDoc>(s => s
+                .Index("phong_search")
+                .Size(100)
                 .Query(q => q
                     .Bool(b => b
                         .Must(m =>
                             string.IsNullOrWhiteSpace(keyword)
                                 ? m.MatchAll()
                                 : m.MultiMatch(mm => mm
-                                    .Fields(f => f.Field(p => p.TenPhong).Field(p => p.MoTa))
-                                    .Query(keyword)
+                                    .Fields(f => f.Field(p => p.TenPhong, 2.0).Field(p => p.MoTa))
+                                    .Query(keyword.Trim())
+                                    .Fuzziness(Fuzziness.Auto)
                                 )
                         )
                         .Filter(f =>
                         {
                             var filters = new List<QueryContainer>();
+
+                            if (onlyAvailable)
+                            {
+                                filters.Add(f.Term(t => t.Field(p => p.TrangThai).Value(1)));
+                            }
 
                             if (minPrice.HasValue || maxPrice.HasValue)
                             {
@@ -62,7 +102,22 @@ namespace PhongTroAPI.Repositories.Elastic
                 )
             );
 
-            return response.Documents.ToList();
+            if (!response.IsValid)
+            {
+                throw new InvalidOperationException($"Elasticsearch search failed: {response.DebugInformation}");
+            }
+
+            return new ElasticSearchResult
+            {
+                Documents = response.Documents.ToList(),
+                TookMs = response.Took
+            };
+        }
+
+        public async Task<List<PhongSearchDoc>> SearchPhongAsync(string? keyword, decimal? minPrice = null, decimal? maxPrice = null)
+        {
+            var result = await SearchPhongWithMetaAsync(keyword, minPrice, maxPrice, onlyAvailable: false);
+            return result.Documents;
         }
     }
 }

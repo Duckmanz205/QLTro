@@ -339,12 +339,14 @@ class _AdGiaHanHopDongState extends State<AdGiaHanHopDong> {
             child: const Icon(Icons.arrow_back_ios, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Gia hạn hợp đồng thuê', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-              Text('Tạo phụ lục lịch sử gia hạn cho hợp đồng #00${widget.maHopDong}', style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Gia hạn hợp đồng thuê', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text('Tạo phụ lục lịch sử gia hạn cho hợp đồng #00${widget.maHopDong}', style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 11)),
+              ],
+            ),
           ),
         ],
       ),
