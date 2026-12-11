@@ -31,5 +31,10 @@ namespace PhongTroAPI.Services
             };
             await _searchRepo.IndexPhongAsync(doc);
         }
+
+        public async Task DeletePhongFromElasticAsync(int maPhong)
+        {
+            await _searchRepo.DeletePhongAsync(maPhong);
+        }
     }
 }

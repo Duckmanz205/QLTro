@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Neo4j.Driver;
 using PhongTroAPI.DataAccess;
@@ -33,7 +35,7 @@ namespace PhongTroAPI.SeedData
             {
                 foreach (var k in khachs)
                 {
-                    var q = "MERGE (k:KhachThue {id: $id, hoTen: $name})";
+                    var q = "MERGE (k:KhachThue {id: $id}) SET k.hoTen = $name";
                     await session.RunAsync(q, new { id = k.MaKhach, name = k.HoTen ?? "" });
                 }
             }
@@ -44,10 +46,17 @@ namespace PhongTroAPI.SeedData
             {
                 foreach (var p in phongs)
                 {
-                    var q = "MERGE (p:Phong {id: $id, giaThue: $gia, dienTich: $dienTich})";
+                    var q = "MERGE (p:Phong {id: $id}) SET p.giaThue = $gia, p.dienTich = $dienTich";
                     await session.RunAsync(q, new { id = p.MaPhong, gia = (double)p.GiaThue, dienTich = p.DienTich ?? 0.0 });
                 }
             }
+
+            // Cleanup orphan nodes no longer present in MongoDB
+            var validKhachIds = khachs != null ? khachs.Select(k => k.MaKhach).ToList() : new List<int>();
+            await session.RunAsync("MATCH (k:KhachThue) WHERE NOT k.id IN $ids DETACH DELETE k", new { ids = validKhachIds });
+
+            var validPhongIds = phongs != null ? phongs.Select(p => p.MaPhong).ToList() : new List<int>();
+            await session.RunAsync("MATCH (p:Phong) WHERE NOT p.id IN $ids DETACH DELETE p", new { ids = validPhongIds });
 
             // Seed LichHen relations (XEM)
             var lichHens = await _lichHenRepo.GetAllAsync();
@@ -55,11 +64,13 @@ namespace PhongTroAPI.SeedData
             {
                 foreach (var lh in lichHens)
                 {
+                    if (!lh.MaKhach.HasValue) continue;
+
                     var q = @"
                         MATCH (k:KhachThue {id: $maKhach})
                         MATCH (p:Phong {id: $maPhong})
                         MERGE (k)-[:XEM]->(p)";
-                    await session.RunAsync(q, new { maKhach = lh.MaKhach, maPhong = lh.MaPhong });
+                    await session.RunAsync(q, new { maKhach = lh.MaKhach.Value, maPhong = lh.MaPhong });
                 }
             }
 

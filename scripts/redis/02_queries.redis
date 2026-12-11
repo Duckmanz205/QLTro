@@ -1,0 +1,86 @@
+# Các câu lệnh truy vấn cơ bản và nâng cao Redis
+
+# =================================================================
+# TRUY VẤN CƠ BẢN (REDIS)
+# =================================================================
+
+# Lưu và đọc phiên đăng nhập với thời gian hết hạn
+SET session:demo_temp "1" EX 3600
+GET session:demo_temp
+
+# Đọc thông tin chi tiết phòng từ Hash và tăng lượt xem
+HGETALL cache:phong:1
+HINCRBY cache:phong:1 LuotXem 1
+HGET cache:phong:1 LuotXem
+HINCRBY cache:phong:1 LuotXem -1
+
+# Lấy danh sách thông báo của khách thuê có phân trang
+LLEN notifications:1
+LRANGE notifications:1 0 4
+
+# Thiết lập, theo dõi và gỡ TTL cho key tạm thời
+SET temp:ttl_demo "otp_999999"
+EXPIRE temp:ttl_demo 120
+TTL temp:ttl_demo
+PERSIST temp:ttl_demo
+TTL temp:ttl_demo
+DEL temp:ttl_demo
+
+# Kiểm tra tồn tại và xóa phiên khi đăng xuất
+EXISTS session:demo_temp
+DEL session:demo_temp
+EXISTS session:demo_temp
+
+# Quét danh sách các phiên đang hoạt động bằng SCAN
+SCAN 0 MATCH session:* COUNT 100
+
+
+# =================================================================
+# TRUY VẤN NÂNG CAO (REDIS)
+# =================================================================
+
+# Cập nhật lượt xem và lấy Top 5 phòng xem nhiều nhất
+ZINCRBY phong:luotxem 1 "phong:1"
+ZREVRANGE phong:luotxem 0 4 WITHSCORES
+ZREVRANK phong:luotxem "phong:1"
+ZINCRBY phong:luotxem -1 "phong:1"
+
+# Gửi thông báo và tăng bộ đếm chưa đọc trong 1 giao dịch MULTI/EXEC
+MULTI
+LPUSH notifications:9001 "{\"MaThongBao\":9001,\"TieuDe\":\"Hóa đơn mới tháng 12\"}"
+HINCRBY unread:9001 count 1
+EXEC
+LRANGE notifications:9001 0 -1
+HGET unread:9001 count
+DEL notifications:9001 unread:9001
+
+# Cập nhật bộ đếm an toàn với WATCH/MULTI/EXEC
+SET watch:demo 10
+WATCH watch:demo
+MULTI
+INCRBY watch:demo 5
+EXEC
+GET watch:demo
+DEL watch:demo
+
+# Giới hạn tần suất yêu cầu theo IP bằng Lua script
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+EVAL "local c = redis.call('INCR', KEYS[1]); if c == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end; if c > tonumber(ARGV[2]) then return 0 end; return c" 1 ratelimit:127.0.0.1 60 3
+DEL ratelimit:127.0.0.1
+
+# Gửi thông báo thời gian thực qua Pub/Sub
+# Có thể mở terminal thứ 2 chạy: SUBSCRIBE thongbao:1
+PUBLISH thongbao:1 "{\"tieuDe\":\"Thanh toán thành công\",\"maHoaDon\":12}"
+
+# Tìm khách đang online đồng thời đang thuê phòng bằng phép toán Set
+SINTER online:users khach:dangthue
+SUNION online:users khach:dangthue
+SDIFF khach:dangthue online:users
+
+# Khóa phân tán chống chạy trùng tiến trình lập hóa đơn
+SET lock:hoadon:2026_11 "worker_1" NX EX 30
+SET lock:hoadon:2026_11 "worker_2" NX EX 30
+TTL lock:hoadon:2026_11
+DEL lock:hoadon:2026_11

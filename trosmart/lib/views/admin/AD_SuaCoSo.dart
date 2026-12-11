@@ -164,6 +164,7 @@ class _EditCoSoViewState extends State<EditCoSoView> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Thêm tiện ích mới',
             style: TextStyle(fontWeight: FontWeight.w900),
@@ -1112,6 +1113,7 @@ class _EditCoSoViewState extends State<EditCoSoView> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Xác nhận xóa',
             style: TextStyle(fontWeight: FontWeight.bold),
@@ -1284,6 +1286,7 @@ Widget _buildMapEditor() {
 
     return DropdownButtonFormField<String>(
       value: safeValue,
+      isExpanded: true,
       decoration: _inputDecoration(
         label: 'Loại hình',
         hint: '',

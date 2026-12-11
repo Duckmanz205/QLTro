@@ -174,7 +174,9 @@ class _UrOGhepState extends State<UrOGhep> { // Sửa tên State cho chuẩn c�
                 children: [
                   const Icon(Icons.location_on_outlined, size: 16, color: AppTheme.textSecondary),
                   const SizedBox(width: 4),
-                  Text('Phòng $soPhong ($soNguoiO người) - $tenCoSo', style: AppTheme.bodySm.copyWith(color: AppTheme.textSecondary)),
+                  Expanded(
+                    child: Text('Phòng $soPhong ($soNguoiO người) - $tenCoSo', style: AppTheme.bodySm.copyWith(color: AppTheme.textSecondary)),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -250,8 +252,9 @@ class _UrOGhepState extends State<UrOGhep> { // Sửa tên State cho chuẩn c�
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildProgressInfo('Tiến độ thu tiền', progressPercentStr),
-              _buildProgressInfo('Đã thu: $daThuStr', 'Còn lại: $conLaiStr', alignRight: true),
+              Flexible(child: _buildProgressInfo('Tiến độ thu tiền', progressPercentStr)),
+              const SizedBox(width: 8),
+              Flexible(child: _buildProgressInfo('Đã thu: $daThuStr', 'Còn lại: $conLaiStr', alignRight: true)),
             ],
           ),
           const SizedBox(height: 16),
@@ -384,7 +387,8 @@ class _UrOGhepState extends State<UrOGhep> { // Sửa tên State cho chuẩn c�
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTheme.bodyMd.copyWith(color: Colors.black87)),
+          Expanded(child: Text(label, style: AppTheme.bodyMd.copyWith(color: Colors.black87))),
+          const SizedBox(width: 8),
           Text(value, style: AppTheme.bodyMd.copyWith(
             fontWeight: isPurple ? FontWeight.w900 : FontWeight.bold,
             color: isPurple ? AppTheme.deepPurple : AppTheme.textPrimary,

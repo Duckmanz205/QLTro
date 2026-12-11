@@ -149,6 +149,7 @@ class _AdQLHoSoState extends State<AdQLHoSo> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           value: gender,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Giới tính',
                             border: OutlineInputBorder(),
@@ -176,6 +177,7 @@ class _AdQLHoSoState extends State<AdQLHoSo> {
                                   status == 'Đã rời đi')
                               ? status
                               : 'Hoạt động',
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Trạng thái',
                             border: OutlineInputBorder(),
@@ -349,25 +351,27 @@ class _AdQLHoSoState extends State<AdQLHoSo> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hồ sơ Khách thuê',
-                      style: GoogleFonts.inter(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF1F2937),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hồ sơ Khách thuê',
+                        style: GoogleFonts.inter(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF1F2937),
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Tổng cộng ${_allProfiles.length} hồ sơ trong MongoDB',
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: Colors.grey.shade600,
+                      Text(
+                        'Tổng cộng ${_allProfiles.length} hồ sơ khách thuê',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Làm mới',

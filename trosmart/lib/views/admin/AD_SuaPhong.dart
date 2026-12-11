@@ -133,6 +133,7 @@ class _EditPhongViewState extends State<EditPhongView> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text(
             'Thêm tiện ích mới',
             style: TextStyle(fontWeight: FontWeight.w900),
@@ -908,6 +909,7 @@ class _EditPhongViewState extends State<EditPhongView> {
   Widget _buildStatusDropdown() {
     return DropdownButtonFormField<String>(
       value: _trangThai,
+      isExpanded: true,
       decoration: _decoration('Trạng thái phòng'),
       items: const [
         DropdownMenuItem(

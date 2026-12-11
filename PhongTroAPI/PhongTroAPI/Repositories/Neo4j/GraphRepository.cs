@@ -92,5 +92,69 @@ namespace PhongTroAPI.Repositories.Neo4j
                 // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
             }
         }
+
+        public async Task UpsertPhongNodeAsync(int maPhong, decimal giaThue, double? dienTich)
+        {
+            try
+            {
+                await using var session = _context.GetAsyncSession();
+                var query = @"
+                    MERGE (p:Phong {id: $id})
+                    SET p.giaThue = $gia, p.dienTich = $dienTich";
+                await session.RunAsync(query, new { id = maPhong, gia = (double)giaThue, dienTich = dienTich ?? 0.0 });
+            }
+            catch
+            {
+                // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
+            }
+        }
+
+        public async Task DeletePhongNodeAsync(int maPhong)
+        {
+            try
+            {
+                await using var session = _context.GetAsyncSession();
+                var query = @"
+                    MATCH (p:Phong {id: $id})
+                    DETACH DELETE p";
+                await session.RunAsync(query, new { id = maPhong });
+            }
+            catch
+            {
+                // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
+            }
+        }
+
+        public async Task UpsertKhachThueNodeAsync(int maKhach, string? hoTen)
+        {
+            try
+            {
+                await using var session = _context.GetAsyncSession();
+                var query = @"
+                    MERGE (k:KhachThue {id: $id})
+                    SET k.hoTen = $name";
+                await session.RunAsync(query, new { id = maKhach, name = hoTen ?? "" });
+            }
+            catch
+            {
+                // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
+            }
+        }
+
+        public async Task DeleteKhachThueNodeAsync(int maKhach)
+        {
+            try
+            {
+                await using var session = _context.GetAsyncSession();
+                var query = @"
+                    MATCH (k:KhachThue {id: $id})
+                    DETACH DELETE k";
+                await session.RunAsync(query, new { id = maKhach });
+            }
+            catch
+            {
+                // Tránh gián đoạn luồng chính nếu Neo4j chưa sẵn sàng
+            }
+        }
     }
 }

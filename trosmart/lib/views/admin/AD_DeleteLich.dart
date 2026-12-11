@@ -221,7 +221,9 @@ class _AdDeleteLichState extends State<AdDeleteLich> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('Gửi thông báo hủy cho khách', style: TextStyle(fontSize: 13, color: Colors.black87)),
+          const Expanded(
+            child: Text('Gửi thông báo hủy cho khách', style: TextStyle(fontSize: 13, color: Colors.black87)),
+          ),
           Switch(
             value: _sendNotify,
             onChanged: (v) => setState(() => _sendNotify = v),

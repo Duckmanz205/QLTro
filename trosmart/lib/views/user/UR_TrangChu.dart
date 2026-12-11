@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../logic/auth/auth_service.dart';
 import '../../logic/user/user_payment_controller.dart';
+import '../../models/admin/phong_view_model.dart';
+import '../../services/search_recommendation_service.dart';
+import '../../shared/api_constants.dart';
 import 'package:intl/intl.dart';
 import 'package:trosmart/services/thong_bao_service.dart';
 import 'package:trosmart/models/thong_bao.dart';
+import 'UR_ChiTietPhong.dart';
 import 'UR_VietQRPage.dart';
 
 class UserHomeScreen extends StatelessWidget {
@@ -36,6 +41,8 @@ class UserHomeScreen extends StatelessWidget {
                   _buildOverviewBento(controller),
                   const SizedBox(height: 32),
                 ],
+                _RecommendedRoomsSection(maKhach: controller.maKhach),
+                const SizedBox(height: 32),
                 _buildNotificationsSection(controller.maKhach),
                 const SizedBox(height: 40),
               ],
@@ -58,7 +65,7 @@ class UserHomeScreen extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text("Hôm nay của bạn thế nào?", style: TextStyle(fontSize: 16, color: Color(0xFF6B5E8C))),
+            const Flexible(child: Text("Hôm nay của bạn thế nào?", style: TextStyle(fontSize: 16, color: Color(0xFF6B5E8C)))),
             const SizedBox(width: 8),
             Expanded(child: Container(height: 1, decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFD1D5DB), style: BorderStyle.solid))))),
           ],
@@ -70,7 +77,7 @@ class UserHomeScreen extends StatelessWidget {
           children: [
             Container(width: 10, height: 10, color: const Color(0xFF6750A4)),
             const SizedBox(width: 8),
-            const Text("TỔNG QUAN TIỀN NHÀ", style: TextStyle(fontSize: 16, letterSpacing: 1.6, color: Color(0xFF49454F))),
+            const Expanded(child: Text("TỔNG QUAN TIỀN NHÀ", style: TextStyle(fontSize: 16, letterSpacing: 1.6, color: Color(0xFF49454F)))),
           ],
         )
       ],
@@ -99,14 +106,21 @@ class UserHomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text("Tổng tiền cần trả", style: TextStyle(fontSize: 16, color: Color(0xFF49454F))),
-                      const SizedBox(height: 4),
-                      Text(_formatCurrency(invoice.tongTien), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF1C1B1F))),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text("Tổng tiền cần trả", style: TextStyle(fontSize: 16, color: Color(0xFF49454F))),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(_formatCurrency(invoice.tongTien), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF1C1B1F))),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(color: const Color(0x1A6750A4), borderRadius: BorderRadius.circular(12)),
@@ -198,7 +212,7 @@ class UserHomeScreen extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
-          childAspectRatio: 1.4,
+          childAspectRatio: 1.15,
           children: [
             _buildBentoItem("Tiền thuê", _formatCurrency(invoice.tienPhong), Icons.home, const Color(0xFF6750A4)),
             _buildBentoItem("Điện nước", _formatCurrency(invoice.tienDien + invoice.tienNuoc), Icons.water_drop, const Color(0xFF625B71)),
@@ -228,7 +242,11 @@ class UserHomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: const TextStyle(fontSize: 14, color: Color(0xFF49454F))),
-              Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1C1B1F))),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1C1B1F))),
+              ),
             ],
           )
         ],
@@ -320,7 +338,7 @@ class UserHomeScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.black.withOpacity(0.08)),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
           boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4))],
         ),
         child: Row(
@@ -345,6 +363,303 @@ class UserHomeScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecommendedRoomsSection extends StatefulWidget {
+  final int? maKhach;
+
+  const _RecommendedRoomsSection({required this.maKhach});
+
+  @override
+  State<_RecommendedRoomsSection> createState() =>
+      _RecommendedRoomsSectionState();
+}
+
+class _RecommendedRoomsSectionState extends State<_RecommendedRoomsSection> {
+  final SearchRecommendationService _service = SearchRecommendationService();
+
+  bool _isLoading = true;
+  String? _error;
+  List<PhongViewModel> _rooms = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecommendations();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RecommendedRoomsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.maKhach != widget.maKhach && widget.maKhach != null) {
+      _loadRecommendations();
+    }
+  }
+
+  Future<void> _loadRecommendations() async {
+    final maKhach = widget.maKhach ?? await AuthService().getMaKhach();
+    if (maKhach == null || maKhach <= 0) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _rooms = [];
+        });
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
+
+    try {
+      final res = await _service.getRecommendations(maKhach);
+      if (!mounted) return;
+      setState(() {
+        _rooms = res.items;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  const Flexible(
+                    child: Text(
+                      "Gợi ý cho bạn",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1C1B1F),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 12,
+                    height: 12,
+                    color: const Color(0xFF6750A4),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: _isLoading ? null : _loadRecommendations,
+              tooltip: 'Làm mới gợi ý',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(
+                Icons.refresh_rounded,
+                size: 20,
+                color: Color(0xFF6750A4),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_isLoading)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16.0),
+              child: CircularProgressIndicator(color: Color(0xFF6750A4)),
+            ),
+          )
+        else if (_error != null || _rooms.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.0),
+            child: Text(
+              "Chưa có phòng gợi ý phù hợp.",
+              style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic),
+            ),
+          )
+        else
+          SizedBox(
+            height: 226,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              itemCount: _rooms.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, index) => _buildRoomCard(_rooms[index]),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRoomCard(PhongViewModel room) {
+    final rawUrl = (room.hinhAnhPhong?.trim().isNotEmpty == true)
+        ? room.hinhAnhPhong?.trim()
+        : room.hinhAnhCoSo?.trim();
+    final imageUrl = ApiConstants.formatImageUrl(rawUrl);
+
+    return InkWell(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RoomDetailView(room: room),
+          ),
+        ).then((_) => _loadRecommendations());
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 185,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+              child: SizedBox(
+                height: 96,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (imageUrl != null && imageUrl.isNotEmpty)
+                      Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => _buildImageFallback(),
+                      )
+                    else
+                      _buildImageFallback(),
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          room.displayStatus,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF6750A4),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Phòng ${room.soPhong}",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1C1B1F),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          room.tenCoSo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF49454F),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            "${room.giaThueText}/tháng",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF6750A4),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          room.dienTichText,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF6B5E8C),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImageFallback() {
+    return Container(
+      color: const Color(0x1A6750A4),
+      child: const Center(
+        child: Icon(
+          Icons.home_work_outlined,
+          color: Color(0xFF6750A4),
+          size: 32,
         ),
       ),
     );

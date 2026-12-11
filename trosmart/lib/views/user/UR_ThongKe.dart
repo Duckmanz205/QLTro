@@ -180,20 +180,23 @@ class _HistoryStatsScreenState extends State<HistoryStatsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Phòng của tôi',
-                    style: GoogleFonts.inter(color: Colors.white.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    data.tenPhongHienTai != 'Chưa thuê' ? 'Phòng ${data.tenPhongHienTai}' : 'Chưa thuê phòng',
-                    style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Phòng của tôi',
+                      style: GoogleFonts.inter(color: Colors.white.withOpacity(0.8), fontSize: 12, fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      data.tenPhongHienTai != 'Chưa thuê' ? 'Phòng ${data.tenPhongHienTai}' : 'Chưa thuê phòng',
+                      style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               const Icon(LucideIcons.home, color: Colors.white, size: 28),
             ],
           ),
@@ -203,7 +206,8 @@ class _HistoryStatsScreenState extends State<HistoryStatsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildRoomInfoSubItem('Cơ sở', data.tenCoSoHienTai),
+              Expanded(child: _buildRoomInfoSubItem('Cơ sở', data.tenCoSoHienTai)),
+              const SizedBox(width: 12),
               _buildRoomInfoSubItem('Tiền cọc hợp đồng', formatCurrency(data.tienCocHienTai)),
             ],
           ),

@@ -355,7 +355,7 @@ class _AdEditLichState extends State<AdEditLich> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
           color: const Color(0xFFF9FAFB),
           borderRadius: BorderRadius.circular(12),
@@ -364,7 +364,14 @@ class _AdEditLichState extends State<AdEditLich> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(text, style: const TextStyle(fontSize: 14)),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(text, style: const TextStyle(fontSize: 14)),
+              ),
+            ),
+            const SizedBox(width: 4),
             Icon(Icons.arrow_drop_down, color: AppTheme.deepPurple, size: 18),
           ],
         ),
@@ -373,8 +380,9 @@ class _AdEditLichState extends State<AdEditLich> {
   }
 
   Widget _buildTimeQuickOptions() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
         _buildQuickOptButton('+30 phút', () => _quickAdjustTime(30)),
         _buildQuickOptButton('+1 giờ', () => _quickAdjustTime(60)),

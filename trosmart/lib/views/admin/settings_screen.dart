@@ -121,25 +121,32 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             ],
           ),
           const SizedBox(width: 12),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(
-                "Nguyễn Minh",
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Nguyễn Minh",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
                 ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                "Cài đặt tài khoản",
-                style: TextStyle(fontSize: 12, color: Colors.black45),
-              ),
-            ],
+                SizedBox(height: 4),
+                Text(
+                  "Cài đặt tài khoản",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: Colors.black45),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 12),
         ],
       ),
     );

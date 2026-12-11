@@ -468,26 +468,29 @@ class UrHopDong extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'CƠ SỞ HIỂN THỊ',
-                    style: TextStyle(
-                      color: Color(0xFF9CA3AF),
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'CƠ SỞ HIỂN THỊ',
+                      style: TextStyle(
+                        color: Color(0xFF9CA3AF),
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${contract['tenCoSo']}',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    Text(
+                      '${contract['tenCoSo']}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               const Icon(
                 Icons.description_outlined,
                 color: AppTheme.deepPurple,
@@ -974,12 +977,14 @@ class UrHopDong extends StatelessWidget {
             children: [
               Icon(Icons.exit_to_app_outlined, color: Color(0xFFDC2626)),
               SizedBox(width: 8),
-              Text(
-                'Yêu cầu kết thúc sớm',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F2937),
+              Expanded(
+                child: Text(
+                  'Yêu cầu kết thúc sớm',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1F2937),
+                  ),
                 ),
               ),
             ],

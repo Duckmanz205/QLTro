@@ -227,15 +227,19 @@ class _AdDetailLichState extends State<AdDetailLich> {
                             ),
                             const SizedBox(width: 10),
                             if (timeRemaining.isNotEmpty)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1ECF7),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  timeRemaining, 
-                                  style: const TextStyle(color: Color(0xFF64417F), fontSize: 11, fontWeight: FontWeight.w600),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1ECF7),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    timeRemaining,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Color(0xFF64417F), fontSize: 11, fontWeight: FontWeight.w600),
+                                  ),
                                 ),
                               ),
                           ],

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../logic/admin/phong_service.dart';
 import '../../logic/auth/auth_service.dart';
 import '../../models/admin/phong_view_model.dart';
+import '../../services/search_recommendation_service.dart';
 import '../../shared/api_constants.dart';
 import 'UR_ChiTietPhong.dart';
 import 'UR_DatLichXemPhong.dart';
@@ -17,23 +20,32 @@ class RoomSearchView extends StatefulWidget {
 
 class _RoomSearchViewState extends State<RoomSearchView> {
   final PhongService _service = PhongService();
+  final SearchRecommendationService _searchService =
+      SearchRecommendationService();
   final TextEditingController _searchController = TextEditingController();
 
   late Future<List<PhongViewModel>> _futureRooms;
+  Timer? _debounce;
 
   String _keyword = '';
   String _priceFilter = 'Mức giá';
   String _areaFilter = 'Tất cả khu vực';
   String _sortFilter = 'Mặc định';
 
+  List<PhongViewModel>? _esRooms;
+  bool _isSearching = false;
+  int _searchRequestId = 0;
+
   @override
   void initState() {
     super.initState();
     _futureRooms = _service.getPhongView();
+    _executeElasticSearch();
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -42,9 +54,11 @@ class _RoomSearchViewState extends State<RoomSearchView> {
     setState(() {
       _futureRooms = _service.getPhongView();
     });
+    await _executeElasticSearch();
   }
 
   void _clearAllFilters() {
+    _debounce?.cancel();
     setState(() {
       _keyword = '';
       _searchController.clear();
@@ -52,6 +66,53 @@ class _RoomSearchViewState extends State<RoomSearchView> {
       _areaFilter = 'Tất cả khu vực';
       _sortFilter = 'Mặc định';
     });
+    _executeElasticSearch();
+  }
+
+  (double?, double?) _resolvePriceRange() {
+    switch (_priceFilter) {
+      case 'Dưới 2 triệu':
+        return (null, 1999999);
+      case '2 - 3 triệu':
+        return (2000000, 3000000);
+      case '3 - 4 triệu':
+        return (3000001, 4000000);
+      case 'Trên 4 triệu':
+        return (4000001, null);
+      default:
+        return (null, null);
+    }
+  }
+
+  Future<void> _executeElasticSearch() async {
+    final requestId = ++_searchRequestId;
+    final (minPrice, maxPrice) = _resolvePriceRange();
+
+    if (mounted) {
+      setState(() {
+        _isSearching = true;
+      });
+    }
+
+    try {
+      final result = await _searchService.searchRooms(
+        keyword: _keyword,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        onlyAvailable: true,
+      );
+      if (!mounted || requestId != _searchRequestId) return;
+      setState(() {
+        _esRooms = result.items;
+        _isSearching = false;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _searchRequestId) return;
+      setState(() {
+        _esRooms = null;
+        _isSearching = false;
+      });
+    }
   }
 
   List<String> _getAreas(List<PhongViewModel> rooms) {
@@ -67,34 +128,44 @@ class _RoomSearchViewState extends State<RoomSearchView> {
   }
 
   List<PhongViewModel> _applyFilter(List<PhongViewModel> rooms) {
-    final onlyTrongRooms = rooms.where((room) => room.isTrong).toList();
+    final List<PhongViewModel> filtered;
 
-    final filtered = onlyTrongRooms.where((room) {
-      final keyword = _keyword.trim().toLowerCase();
+    if (_esRooms != null) {
+      filtered = _esRooms!.where((room) {
+        final matchArea =
+            _areaFilter == 'Tất cả khu vực' || room.diaChi == _areaFilter;
+        return room.isTrong && matchArea;
+      }).toList();
+    } else {
+      final onlyTrongRooms = rooms.where((room) => room.isTrong).toList();
 
-      final matchKeyword = keyword.isEmpty ||
-          room.tenCoSo.toLowerCase().contains(keyword) ||
-          room.diaChi.toLowerCase().contains(keyword) ||
-          room.soPhong.toLowerCase().contains(keyword) ||
-          room.trangThai.toLowerCase().contains(keyword) ||
-          room.tienIches.any((x) => x.toLowerCase().contains(keyword)) ||
-          (room.moTa?.toLowerCase().contains(keyword) ?? false);
+      filtered = onlyTrongRooms.where((room) {
+        final keyword = _keyword.trim().toLowerCase();
 
-      final matchPrice = _priceFilter == 'Mức giá' ||
-          (_priceFilter == 'Dưới 2 triệu' && room.giaThue < 2000000) ||
-          (_priceFilter == '2 - 3 triệu' &&
-              room.giaThue >= 2000000 &&
-              room.giaThue <= 3000000) ||
-          (_priceFilter == '3 - 4 triệu' &&
-              room.giaThue > 3000000 &&
-              room.giaThue <= 4000000) ||
-          (_priceFilter == 'Trên 4 triệu' && room.giaThue > 4000000);
+        final matchKeyword = keyword.isEmpty ||
+            room.tenCoSo.toLowerCase().contains(keyword) ||
+            room.diaChi.toLowerCase().contains(keyword) ||
+            room.soPhong.toLowerCase().contains(keyword) ||
+            room.trangThai.toLowerCase().contains(keyword) ||
+            room.tienIches.any((x) => x.toLowerCase().contains(keyword)) ||
+            (room.moTa?.toLowerCase().contains(keyword) ?? false);
 
-      final matchArea =
-          _areaFilter == 'Tất cả khu vực' || room.diaChi == _areaFilter;
+        final matchPrice = _priceFilter == 'Mức giá' ||
+            (_priceFilter == 'Dưới 2 triệu' && room.giaThue < 2000000) ||
+            (_priceFilter == '2 - 3 triệu' &&
+                room.giaThue >= 2000000 &&
+                room.giaThue <= 3000000) ||
+            (_priceFilter == '3 - 4 triệu' &&
+                room.giaThue > 3000000 &&
+                room.giaThue <= 4000000) ||
+            (_priceFilter == 'Trên 4 triệu' && room.giaThue > 4000000);
 
-      return matchKeyword && matchPrice && matchArea;
-    }).toList();
+        final matchArea =
+            _areaFilter == 'Tất cả khu vực' || room.diaChi == _areaFilter;
+
+        return matchKeyword && matchPrice && matchArea;
+      }).toList();
+    }
 
     switch (_sortFilter) {
       case 'Giá tăng dần':
@@ -110,7 +181,9 @@ class _RoomSearchViewState extends State<RoomSearchView> {
         filtered.sort((a, b) => a.tenCoSo.compareTo(b.tenCoSo));
         break;
       default:
-        filtered.sort((a, b) => a.maPhong.compareTo(b.maPhong));
+        if (_esRooms == null) {
+          filtered.sort((a, b) => a.maPhong.compareTo(b.maPhong));
+        }
         break;
     }
 
@@ -274,7 +347,7 @@ class _RoomSearchViewState extends State<RoomSearchView> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Dữ liệu thật từ hệ thống • $totalRooms phòng trống',
+            'Hiện có $totalRooms phòng trống',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 12.5,
@@ -440,6 +513,7 @@ class _RoomSearchViewState extends State<RoomSearchView> {
                     setState(() {
                       _priceFilter = value;
                     });
+                    _executeElasticSearch();
                   },
                 ),
               ),
@@ -485,6 +559,7 @@ class _RoomSearchViewState extends State<RoomSearchView> {
               Expanded(
                 child: Container(
                   height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8F8FB),
@@ -493,14 +568,40 @@ class _RoomSearchViewState extends State<RoomSearchView> {
                       color: Colors.black.withValues(alpha: 0.05),
                     ),
                   ),
-                  child: Text(
-                    '$filteredCount / $totalCount kết quả',
-                    style: const TextStyle(
-                      color: Color(0xFF151521),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  child: _isSearching
+                      ? const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFFB269F2),
+                              ),
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'Đang tìm...',
+                              style: TextStyle(
+                                color: Color(0xFF151521),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        )
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '$filteredCount / $totalCount kết quả',
+                            style: const TextStyle(
+                              color: Color(0xFF151521),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -519,6 +620,11 @@ class _RoomSearchViewState extends State<RoomSearchView> {
           setState(() {
             _keyword = value;
           });
+          _debounce?.cancel();
+          _debounce = Timer(
+            const Duration(milliseconds: 350),
+            _executeElasticSearch,
+          );
         },
         style: const TextStyle(
           fontSize: 12.5,
@@ -540,10 +646,12 @@ class _RoomSearchViewState extends State<RoomSearchView> {
               ? null
               : IconButton(
                   onPressed: () {
+                    _debounce?.cancel();
                     setState(() {
                       _keyword = '';
                       _searchController.clear();
                     });
+                    _executeElasticSearch();
                   },
                   icon: const Icon(Icons.close_rounded, size: 18),
                 ),
@@ -703,14 +811,6 @@ class _RoomSearchViewState extends State<RoomSearchView> {
               fontSize: 15,
               fontWeight: FontWeight.w900,
             ),
-          ),
-        ),
-        Text(
-          'Kéo xuống để làm mới',
-          style: TextStyle(
-            color: Colors.black.withValues(alpha: 0.42),
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ],

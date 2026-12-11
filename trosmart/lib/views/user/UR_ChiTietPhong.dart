@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'Ur_DatLichXemPhong.dart';
+import '../../logic/auth/auth_service.dart';
 import '../../models/admin/phong_view_model.dart';
+import '../../services/search_recommendation_service.dart';
 import '../../shared/api_constants.dart';
 import 'UR_Chat.dart';
 
-class RoomDetailView extends StatelessWidget {
+class RoomDetailView extends StatefulWidget {
   final PhongViewModel room;
 
   const RoomDetailView({
@@ -19,6 +21,39 @@ class RoomDetailView extends StatelessWidget {
   static const Color textDark = Color(0xFF111827);
   static const Color textMuted = Color(0xFF64748B);
   static const Color borderColor = Color(0xFFF1F1F4);
+
+  @override
+  State<RoomDetailView> createState() => _RoomDetailViewState();
+}
+
+class _RoomDetailViewState extends State<RoomDetailView> {
+  static const Color primary = RoomDetailView.primary;
+  static const Color primaryDark = RoomDetailView.primaryDark;
+  static const Color textDark = RoomDetailView.textDark;
+  static const Color textMuted = RoomDetailView.textMuted;
+  static const Color borderColor = RoomDetailView.borderColor;
+
+  PhongViewModel get room => widget.room;
+
+  @override
+  void initState() {
+    super.initState();
+    _trackRoomView();
+  }
+
+  Future<void> _trackRoomView() async {
+    int? maKhach = await AuthService().getMaKhach();
+    if (maKhach == null) {
+      final prefs = await SharedPreferences.getInstance();
+      maKhach = prefs.getInt('ma_khach') ?? prefs.getInt('maKhach');
+    }
+    if (maKhach != null && maKhach > 0 && room.maPhong > 0) {
+      await SearchRecommendationService().recordRoomView(
+        maKhach: maKhach,
+        maPhong: room.maPhong,
+      );
+    }
+  }
 
   String _money(num value) {
     final raw = value.toInt().toString();
@@ -526,7 +561,7 @@ class RoomDetailView extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
-      childAspectRatio: 1.48,
+      childAspectRatio: 1.2,
       children: [
         _infoCard(
           icon: Icons.square_foot_rounded,
@@ -1000,6 +1035,8 @@ class RoomDetailView extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: textDark,
               fontSize: 14.5,

@@ -27,26 +27,31 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               },
             )
           : null,
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.accentTeal, // Đã đồng bộ màu
-              borderRadius: BorderRadius.circular(8),
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppColors.accentTeal, // Đã đồng bộ màu
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(LucideIcons.home, color: Colors.white, size: 16),
             ),
-            child: const Icon(LucideIcons.home, color: Colors.white, size: 16),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'TroSmart',
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColors.accentTeal, // Đã đồng bộ màu
+            const SizedBox(width: 8),
+            Text(
+              'TroSmart',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppColors.accentTeal, // Đã đồng bộ màu
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         Container(

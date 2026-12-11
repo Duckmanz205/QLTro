@@ -386,24 +386,28 @@ class IncidentCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    Text(code, style: GoogleFonts.inter(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
-                    IncidentBadge(
-                      label: status,
-                      textColor: _getStatusColor(status),
-                      bgColor: _getStatusColor(status).withOpacity(0.2),
-                    ),
-                    if (isUrgent)
-                      const IncidentBadge(
-                        label: 'KHẨN CẤP',
-                        textColor: AppColors.statusUrgent,
-                        bgColor: AppColors.statusUrgent,
-                        hasIcon: true,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Text(code, style: GoogleFonts.inter(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+                      IncidentBadge(
+                        label: status,
+                        textColor: _getStatusColor(status),
+                        bgColor: _getStatusColor(status).withOpacity(0.2),
                       ),
-                  ],
+                      if (isUrgent)
+                        const IncidentBadge(
+                          label: 'KHẨN CẤP',
+                          textColor: AppColors.statusUrgent,
+                          bgColor: AppColors.statusUrgent,
+                          hasIcon: true,
+                        ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(

@@ -263,20 +263,24 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Tài khoản nhận tiền',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.black,
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'Tài khoản nhận tiền',
+                                        style: GoogleFonts.inter(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Icon(Icons.account_balance,
-                                      color: Colors.green, size: 20),
-                                ],
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.account_balance,
+                                        color: Colors.green, size: 20),
+                                  ],
+                                ),
                               ),
                               if (_bankNameController.text.isNotEmpty ||
                                   _bankAccountController.text.isNotEmpty)

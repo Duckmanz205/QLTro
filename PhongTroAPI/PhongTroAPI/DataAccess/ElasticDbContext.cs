@@ -12,6 +12,7 @@ namespace PhongTroAPI.DataAccess
         {
             var uri = new Uri(configuration.GetConnectionString("Elasticsearch"));
             var settings = new ConnectionSettings(uri)
+                .EnableApiVersioningHeader()
                 .DisableDirectStreaming();
             
             _client = new ElasticClient(settings);

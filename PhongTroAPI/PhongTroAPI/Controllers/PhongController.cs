@@ -26,6 +26,7 @@ namespace PhongTroAPI.Controllers
         private readonly CounterRepository _counterRepo;
         private readonly SyncService _syncService;
         private readonly SearchRepository _searchRepo;
+        private readonly GraphService _graphService;
 
         public PhongController(
             PhongRepository phongRepo,
@@ -34,7 +35,8 @@ namespace PhongTroAPI.Controllers
             TienIchRepository tienIchRepo,
             CounterRepository counterRepo,
             SyncService syncService,
-            SearchRepository searchRepo)
+            SearchRepository searchRepo,
+            GraphService graphService)
         {
             _phongRepo = phongRepo;
             _coSoRepo = coSoRepo;
@@ -43,6 +45,7 @@ namespace PhongTroAPI.Controllers
             _counterRepo = counterRepo;
             _syncService = syncService;
             _searchRepo = searchRepo;
+            _graphService = graphService;
         }
 
         private async Task<string> GetTenQuanLyAsync(int maQuanLy)
@@ -351,8 +354,9 @@ namespace PhongTroAPI.Controllers
 
             await _phongRepo.CreateAsync(phong);
 
-            // Sync to Elasticsearch
+            // Sync to Elasticsearch & Neo4j
             await _syncService.SyncPhongToElasticAsync(phong, coSo);
+            await _graphService.UpsertPhongNodeAsync(phong.MaPhong, phong.GiaThue, phong.DienTich);
 
             return Ok(new
             {
@@ -423,8 +427,9 @@ namespace PhongTroAPI.Controllers
 
             await _phongRepo.UpdateAsync(id, phong);
 
-            // Sync update to Elasticsearch
+            // Sync update to Elasticsearch & Neo4j
             await _syncService.SyncPhongToElasticAsync(phong, targetCoSo);
+            await _graphService.UpsertPhongNodeAsync(phong.MaPhong, phong.GiaThue, phong.DienTich);
 
             return Ok(new
             {
@@ -567,9 +572,9 @@ phong.HinhAnhPhongs.Add(image);
 
             await _phongRepo.DeleteAsync(id);
 
-            // Delete from Elasticsearch
-            // Note: If SearchRepository has a Delete method we would call it here. 
-            // Assuming no such method yet in this minimalist NoSQL approach, or we can just ignore.
+            // Delete from Elasticsearch & Neo4j
+            await _syncService.DeletePhongFromElasticAsync(id);
+            await _graphService.DeletePhongNodeAsync(id);
 
             return Ok("Đã xóa phòng");
         }

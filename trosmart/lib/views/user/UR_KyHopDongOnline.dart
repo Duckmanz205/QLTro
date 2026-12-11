@@ -419,14 +419,17 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
             child: const Icon(Icons.arrow_back, color: AppTheme.deepPurple),
           ),
           const SizedBox(width: 15),
-          Text(
-            'Hợp đồng số #00${_contractData!['maHopDong']}',
-            style: AppTheme.titleMd.copyWith(
-              color: AppTheme.deepPurple,
-              fontWeight: FontWeight.bold,
+          Expanded(
+            child: Text(
+              'Hợp đồng số #00${_contractData!['maHopDong']}',
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.titleMd.copyWith(
+                color: AppTheme.deepPurple,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -454,11 +457,13 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
         children: [
           Icon(icon, color: AppTheme.deepPurple, size: 22),
           const SizedBox(width: 8),
-          Text(
-            title,
-            style: AppTheme.bodyMd.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
+          Flexible(
+            child: Text(
+              title,
+              style: AppTheme.bodyMd.copyWith(
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
         ],
@@ -549,8 +554,9 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildInfoText('Số phòng', soPhong, isBold: true),
-              _buildInfoText('Cơ sở trọ hiển thị', tenCoSo, isBold: true),
+              Flexible(child: _buildInfoText('Số phòng', soPhong, isBold: true)),
+              const SizedBox(width: 12),
+              Flexible(child: _buildInfoText('Cơ sở trọ hiển thị', tenCoSo, isBold: true)),
             ],
           ),
           const Divider(height: 24),
@@ -651,13 +657,16 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 8),
-              Text(name, style: const TextStyle(fontSize: 13)),
-            ],
+          Expanded(
+            child: Row(
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 8),
+                Expanded(child: Text(name, style: const TextStyle(fontSize: 13))),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
           Text(
             price,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -804,17 +813,19 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
+                    children: [
                       Icon(Icons.check_circle, color: Colors.green, size: 16),
                       SizedBox(width: 6),
-                      Text(
-                        'Đã đính kèm ảnh CCCD thành công!',
-                        style: TextStyle(
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                      Flexible(
+                        child: Text(
+                          'Đã đính kèm ảnh CCCD thành công!',
+                          style: TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ],
@@ -862,7 +873,7 @@ class _UrKyHopDongOnlineState extends State<UrKyHopDongOnline> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _buildSectionTitle(Icons.edit_note, 'KHUNG KÝ SỐ ĐIỆN TỬ'),
+            Expanded(child: _buildSectionTitle(Icons.edit_note, 'KHUNG KÝ SỐ ĐIỆN TỬ')),
             TextButton(
               onPressed: () => setState(() {
                 _signaturePoints.clear();

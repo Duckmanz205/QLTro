@@ -68,11 +68,12 @@ class _AdChatState extends State<AdChat> {
                   labelColor: AppTheme.primaryPurple,
                   unselectedLabelColor: AppTheme.textMuted,
                   indicatorColor: AppTheme.primaryPurple,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                   labelStyle: AppTheme.bodyMd.copyWith(fontWeight: FontWeight.bold),
                   tabs: const [
-                    Tab(text: 'Đang thuê'),
-                    Tab(text: 'Hết hợp đồng'),
-                    Tab(text: 'Quan tâm'),
+                    Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Đang thuê'))),
+                    Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Hết hợp đồng'))),
+                    Tab(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Quan tâm'))),
                   ],
                 ),
                 Expanded(

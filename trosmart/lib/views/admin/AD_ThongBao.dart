@@ -295,9 +295,10 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -402,6 +403,7 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );

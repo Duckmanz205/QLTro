@@ -351,16 +351,18 @@ class _AdQLHopDongState extends State<AdQLHopDong> {
 
   Widget _statusItem(String label, String count, Color bg, Color tint) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(color: AppTheme.deepPurple.withOpacity(0.8), borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
           Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.description_outlined, color: tint, size: 20)),
           const SizedBox(width: 12),
-          Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
-            Text(count, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-          ]),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+              Text(count, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            ]),
+          ),
         ],
       ),
     );
@@ -422,7 +424,10 @@ class _AdQLHopDongState extends State<AdQLHopDong> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(id, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 12, letterSpacing: 0.5)),
+                    Expanded(
+                      child: Text(id, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 12, letterSpacing: 0.5)),
+                    ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(color: statusColor.withOpacity(0.2), borderRadius: BorderRadius.circular(20), border: Border.all(color: statusColor.withOpacity(0.5), width: 0.5)),
@@ -492,7 +497,7 @@ class _AdQLHopDongState extends State<AdQLHopDong> {
   Widget _infoLine(IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Row(children: [Icon(icon, color: Colors.white60, size: 14), const SizedBox(width: 8), Text(text, style: const TextStyle(color: Colors.white60, fontSize: 12))]),
+      child: Row(children: [Icon(icon, color: Colors.white60, size: 14), const SizedBox(width: 8), Expanded(child: Text(text, style: const TextStyle(color: Colors.white60, fontSize: 12)))]),
     );
   }
 }

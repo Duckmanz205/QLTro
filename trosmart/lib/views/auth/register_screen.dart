@@ -256,8 +256,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 32),
                         
                         // Chuyển sang Đăng nhập
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text("Đã có tài khoản? ", style: TextStyle(color: Color(0xFF595959), fontSize: 14)),
                             GestureDetector(
@@ -299,9 +300,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          const Text(
-            "Tạo tài khoản mới",
-            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+          const Expanded(
+            child: Text(
+              "Tạo tài khoản mới",
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -312,13 +316,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: const [
+        const Row(
+          children: [
             Icon(Icons.badge_outlined, size: 14, color: Color(0xFF595959)),
             SizedBox(width: 8),
-            Text(
-              "VAI TRÒ TÀI KHOẢN",
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF595959), letterSpacing: 0.5),
+            Flexible(
+              child: Text(
+                "VAI TRÒ TÀI KHOẢN",
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF595959), letterSpacing: 0.5),
+              ),
             ),
           ],
         ),
@@ -330,6 +336,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 onTap: () => setState(() => _selectedRole = "KhachThue"),
                 child: Container(
                   height: 60,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: _selectedRole == "KhachThue"
                         ? const Color(0xFF6A3092).withOpacity(0.08)
@@ -342,37 +349,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.home_outlined,
-                        color: _selectedRole == "KhachThue"
-                            ? const Color(0xFF6A3092)
-                            : Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        "Khách Thuê",
-                        style: TextStyle(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.home_outlined,
+                          size: 20,
                           color: _selectedRole == "KhachThue"
                               ? const Color(0xFF6A3092)
-                              : Colors.grey.shade700,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                              : Colors.grey.shade600,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Text(
+                          "Khách Thuê",
+                          style: TextStyle(
+                            color: _selectedRole == "KhachThue"
+                                ? const Color(0xFF6A3092)
+                                : Colors.grey.shade700,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             Expanded(
               child: GestureDetector(
                 onTap: () => setState(() => _selectedRole = "QuanLy"),
                 child: Container(
                   height: 60,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: _selectedRole == "QuanLy"
                         ? const Color(0xFF6A3092).withOpacity(0.08)
@@ -385,27 +397,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.admin_panel_settings_outlined,
-                        color: _selectedRole == "QuanLy"
-                            ? const Color(0xFF6A3092)
-                            : Colors.grey.shade600,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        "Quản Lý",
-                        style: TextStyle(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.admin_panel_settings_outlined,
+                          size: 20,
                           color: _selectedRole == "QuanLy"
                               ? const Color(0xFF6A3092)
-                              : Colors.grey.shade700,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                              : Colors.grey.shade600,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Text(
+                          "Quản Lý",
+                          style: TextStyle(
+                            color: _selectedRole == "QuanLy"
+                                ? const Color(0xFF6A3092)
+                                : Colors.grey.shade700,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -434,9 +450,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           children: [
             Icon(icon, size: 14, color: const Color(0xFF595959)),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF595959), letterSpacing: 0.5),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF595959), letterSpacing: 0.5),
+              ),
             ),
           ],
         ),

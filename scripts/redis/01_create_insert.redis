@@ -1,0 +1,57 @@
+# Cấu hình bộ nhớ và nạp dữ liệu mẫu Redis
+
+# Thiết lập chính sách thu hồi bộ nhớ khi đầy RAM
+CONFIG GET save
+CONFIG SET maxmemory-policy allkeys-lru
+
+# Xóa dữ liệu cũ và nạp dữ liệu mẫu
+FLUSHDB
+
+# 1. Phiên đăng nhập (String + EX 604800 giây = 7 ngày)
+SET session:demo_token_admin "1" EX 604800
+SET session:demo_token_khach1 "2" EX 604800
+SET session:demo_token_khach2 "3" EX 604800
+SET session:demo_token_khach3 "5" EX 604800
+
+# 2. Danh sách thông báo khách thuê (List JSON)
+LPUSH notifications:1 "{\"MaThongBao\": 1, \"MaKhach\": 1, \"TieuDe\": \"Thông báo hóa đơn tháng 11/2026\", \"NoiDung\": \"Hóa đơn phòng A102 đã được lập, vui lòng kiểm tra và thanh toán trước 05/12.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-28T10:05:00Z\"}"
+LPUSH notifications:1 "{\"MaThongBao\": 2, \"MaKhach\": 1, \"TieuDe\": \"Xác nhận lịch hẹn xem phòng\", \"NoiDung\": \"Yêu cầu xem phòng A107 lúc 10:00 ngày 12/10 đã được xác nhận.\", \"DaDoc\": true, \"NgayGui\": \"2026-10-10T09:00:00Z\"}"
+LPUSH notifications:2 "{\"MaThongBao\": 3, \"MaKhach\": 2, \"TieuDe\": \"Nhắc thanh toán tiền phòng\", \"NoiDung\": \"Hóa đơn tháng 11/2026 phòng B102 đang chờ duyệt chứng từ.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-29T08:00:00Z\"}"
+LPUSH notifications:3 "{\"MaThongBao\": 4, \"MaKhach\": 3, \"TieuDe\": \"Xử lý sự cố hoàn tất\", \"NoiDung\": \"Đèn cảm biến hành lang trước phòng C106 đã được thay mới.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-06T09:15:00Z\"}"
+LPUSH notifications:4 "{\"MaThongBao\": 5, \"MaKhach\": 4, \"TieuDe\": \"Cảnh báo hóa đơn quá hạn\", \"NoiDung\": \"Hóa đơn tháng 10/2026 phòng A105 đã quá hạn thanh toán.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-10T08:30:00Z\"}"
+LPUSH notifications:5 "{\"MaThongBao\": 6, \"MaKhach\": 5, \"TieuDe\": \"Thông báo tiền phòng tháng 11\", \"NoiDung\": \"Vui lòng thanh toán hóa đơn tháng 11/2026 cho phòng A108.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-28T10:10:00Z\"}"
+LPUSH notifications:6 "{\"MaThongBao\": 7, \"MaKhach\": 6, \"TieuDe\": \"Cập nhật tiến độ sửa Wifi\", \"NoiDung\": \"Kỹ thuật viên đang kiểm tra bộ phát tầng 2 khu nhà trọ B.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-21T09:00:00Z\"}"
+LPUSH notifications:7 "{\"MaThongBao\": 8, \"MaKhach\": 7, \"TieuDe\": \"Thông báo ghi chỉ số điện nước\", \"NoiDung\": \"Chỉ số điện nước tháng 11/2026 phòng C102 đã được cập nhật.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-28T11:00:00Z\"}"
+LPUSH notifications:8 "{\"MaThongBao\": 9, \"MaKhach\": 8, \"TieuDe\": \"Tiếp nhận yêu cầu trả phòng sớm\", \"NoiDung\": \"Quản lý đã tiếp nhận đề nghị kết thúc sớm hợp đồng phòng C104.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-19T14:00:00Z\"}"
+LPUSH notifications:10 "{\"MaThongBao\": 10, \"MaKhach\": 10, \"TieuDe\": \"Xác nhận lịch xem phòng A101\", \"NoiDung\": \"Mời bạn đến xem phòng A101 vào 09:30 ngày 20/11.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-18T16:00:00Z\"}"
+LPUSH notifications:11 "{\"MaThongBao\": 11, \"MaKhach\": 11, \"TieuDe\": \"Phòng phù hợp mới mở\", \"NoiDung\": \"Phòng B106 diện tích rộng vừa trống, mời bạn tham khảo.\", \"DaDoc\": false, \"NgayGui\": \"2026-11-21T10:00:00Z\"}"
+LPUSH notifications:12 "{\"MaThongBao\": 12, \"MaKhach\": 12, \"TieuDe\": \"Lịch bảo trì hệ thống nước\", \"NoiDung\": \"Khu Chung cư mini C bảo trì bồn nước từ 14h-16h Chủ nhật.\", \"DaDoc\": true, \"NgayGui\": \"2026-11-15T08:00:00Z\"}"
+
+# 3. Cache danh sách phòng trống (String JSON + TTL 600 giây)
+SET cache:phong:trong "[{\"MaPhong\": 1, \"SoPhong\": \"A101\", \"MaCoSo\": 1, \"GiaThue\": 2000000.0}, {\"MaPhong\": 3, \"SoPhong\": \"A103\", \"MaCoSo\": 1, \"GiaThue\": 2500000.0}, {\"MaPhong\": 6, \"SoPhong\": \"A106\", \"MaCoSo\": 1, \"GiaThue\": 1800000.0}, {\"MaPhong\": 7, \"SoPhong\": \"A107\", \"MaCoSo\": 1, \"GiaThue\": 3500000.0}, {\"MaPhong\": 9, \"SoPhong\": \"A109\", \"MaCoSo\": 1, \"GiaThue\": 2200000.0}, {\"MaPhong\": 10, \"SoPhong\": \"A110\", \"MaCoSo\": 1, \"GiaThue\": 4500000.0}]" EX 600
+
+# 4. Cache chi tiết phòng (Hash + TTL 10 phút)
+HSET cache:phong:1 MaPhong 1 SoPhong "A101" MaCoSo 1 GiaThue "2000000.0" TrangThai "Trống" LuotXem 13
+EXPIRE cache:phong:1 600
+HSET cache:phong:2 MaPhong 2 SoPhong "A102" MaCoSo 1 GiaThue "2200000.0" TrangThai "Đang thuê" LuotXem 16
+EXPIRE cache:phong:2 600
+HSET cache:phong:3 MaPhong 3 SoPhong "A103" MaCoSo 1 GiaThue "2500000.0" TrangThai "Trống" LuotXem 19
+EXPIRE cache:phong:3 600
+HSET cache:phong:4 MaPhong 4 SoPhong "A104" MaCoSo 1 GiaThue "3000000.0" TrangThai "Bảo trì" LuotXem 22
+EXPIRE cache:phong:4 600
+HSET cache:phong:5 MaPhong 5 SoPhong "A105" MaCoSo 1 GiaThue "2800000.0" TrangThai "Đang thuê" LuotXem 25
+EXPIRE cache:phong:5 600
+
+# 5. Bảng xếp hạng lượt xem phòng (Sorted Set)
+ZADD phong:luotxem 48 "phong:1" 42 "phong:3" 35 "phong:7" 31 "phong:11" 29 "phong:13" 25 "phong:2" 22 "phong:19" 18 "phong:21" 15 "phong:9" 12 "phong:16"
+
+# 6. Tập hợp khách đang online và khách đang thuê phòng (Set)
+SADD online:users 1 2 4 7 10 11
+SADD khach:dangthue 1 2 3 4 5 6 7 8
+
+# 7. Mã OTP quên mật khẩu tạm thời (String + TTL 5 phút)
+SET otp:nguyenvanan@gmail.com "482910" EX 300
+SET otp:tranthibich@gmail.com "739204" EX 300
+
+# Kiểm tra tổng số key sau khi nạp
+DBSIZE
