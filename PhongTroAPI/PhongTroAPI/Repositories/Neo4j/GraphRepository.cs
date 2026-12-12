@@ -93,15 +93,15 @@ namespace PhongTroAPI.Repositories.Neo4j
             }
         }
 
-        public async Task UpsertPhongNodeAsync(int maPhong, decimal giaThue, double? dienTich)
+        public async Task UpsertPhongNodeAsync(int maPhong, decimal giaThue, double? dienTich, string? soPhong = null)
         {
             try
             {
                 await using var session = _context.GetAsyncSession();
                 var query = @"
                     MERGE (p:Phong {id: $id})
-                    SET p.giaThue = $gia, p.dienTich = $dienTich";
-                await session.RunAsync(query, new { id = maPhong, gia = (double)giaThue, dienTich = dienTich ?? 0.0 });
+                    SET p.soPhong = $soPhong, p.giaThue = $gia, p.dienTich = $dienTich";
+                await session.RunAsync(query, new { id = maPhong, soPhong = soPhong ?? "", gia = (double)giaThue, dienTich = dienTich ?? 0.0 });
             }
             catch
             {

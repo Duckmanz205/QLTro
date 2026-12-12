@@ -6,7 +6,19 @@ using PhongTroAPI.Services;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+LoadDotEnvIfPresent();
+
 var builder = WebApplication.CreateBuilder(args);
+
+var customApiPort = Environment.GetEnvironmentVariable("API_PORT")
+    ?? Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(customApiPort) &&
+    !args.Any(a => a.StartsWith("--urls", StringComparison.OrdinalIgnoreCase)))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{customApiPort.Trim()}");
+}
+
+ApplyConnectionPortOverrides(builder.Configuration);
 
 // NoSQL DB Contexts
 builder.Services.AddSingleton<PhongTroAPI.DataAccess.MongoDbContext>();
@@ -125,3 +137,118 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+static void LoadDotEnvIfPresent()
+{
+    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+    for (var depth = 0; depth < 5 && dir != null; depth++, dir = dir.Parent)
+    {
+        var envPath = Path.Combine(dir.FullName, ".env");
+        if (!File.Exists(envPath)) continue;
+
+        foreach (var rawLine in File.ReadAllLines(envPath))
+        {
+            var line = rawLine.Trim();
+            if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
+
+            var eqIndex = line.IndexOf('=');
+            if (eqIndex <= 0) continue;
+
+            var key = line[..eqIndex].Trim();
+            var value = line[(eqIndex + 1)..].Trim();
+            if (value.Length >= 2 &&
+                ((value.StartsWith('"') && value.EndsWith('"')) ||
+                 (value.StartsWith('\'') && value.EndsWith('\''))))
+            {
+                value = value[1..^1];
+            }
+
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+            {
+                Environment.SetEnvironmentVariable(key, value);
+            }
+        }
+        break;
+    }
+}
+
+static void ApplyConnectionPortOverrides(IConfiguration configuration)
+{
+    ApplyUriConnectionOverride(
+        configuration,
+        configKey: "ConnectionStrings:MongoDb",
+        fullEnvKey: "ConnectionStrings__MongoDb",
+        hostEnvKey: "MONGO_HOST",
+        portEnvKey: "MONGO_PORT",
+        defaultValue: "mongodb://localhost:27017/",
+        keepFullUri: true);
+
+    ApplyUriConnectionOverride(
+        configuration,
+        configKey: "ConnectionStrings:Neo4j",
+        fullEnvKey: "ConnectionStrings__Neo4j",
+        hostEnvKey: "NEO4J_HOST",
+        portEnvKey: "NEO4J_BOLT_PORT",
+        defaultValue: "bolt://localhost:7687",
+        keepFullUri: false);
+
+    ApplyUriConnectionOverride(
+        configuration,
+        configKey: "ConnectionStrings:Elasticsearch",
+        fullEnvKey: "ConnectionStrings__Elasticsearch",
+        hostEnvKey: "ELASTIC_HOST",
+        portEnvKey: "ELASTIC_PORT",
+        defaultValue: "http://localhost:9200",
+        keepFullUri: false);
+
+    if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ConnectionStrings__Redis")))
+    {
+        var redisHost = Environment.GetEnvironmentVariable("REDIS_HOST")?.Trim();
+        var redisPortRaw = Environment.GetEnvironmentVariable("REDIS_PORT")?.Trim();
+        if (!string.IsNullOrEmpty(redisHost) || !string.IsNullOrEmpty(redisPortRaw))
+        {
+            var raw = configuration["ConnectionStrings:Redis"] ?? "localhost:6379";
+            var parts = raw.Split(',', StringSplitOptions.TrimEntries);
+            var endpoint = parts[0];
+            var lastColon = endpoint.LastIndexOf(':');
+            var currentHost = lastColon > 0 ? endpoint[..lastColon] : endpoint;
+            var currentPort = lastColon > 0 ? endpoint[(lastColon + 1)..] : "6379";
+
+            var nextHost = !string.IsNullOrEmpty(redisHost) ? redisHost : currentHost;
+            var nextPort = int.TryParse(redisPortRaw, out var rp) && rp > 0 ? rp.ToString() : currentPort;
+            parts[0] = $"{nextHost}:{nextPort}";
+            configuration["ConnectionStrings:Redis"] = string.Join(",", parts);
+        }
+    }
+}
+
+static void ApplyUriConnectionOverride(
+    IConfiguration configuration,
+    string configKey,
+    string fullEnvKey,
+    string hostEnvKey,
+    string portEnvKey,
+    string defaultValue,
+    bool keepFullUri)
+{
+    if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(fullEnvKey))) return;
+
+    var hostOverride = Environment.GetEnvironmentVariable(hostEnvKey)?.Trim();
+    var portOverride = Environment.GetEnvironmentVariable(portEnvKey)?.Trim();
+    if (string.IsNullOrEmpty(hostOverride) && string.IsNullOrEmpty(portOverride)) return;
+
+    var raw = configuration[configKey] ?? defaultValue;
+    var ub = new UriBuilder(raw);
+    if (!string.IsNullOrEmpty(hostOverride))
+    {
+        ub.Host = hostOverride;
+    }
+    if (int.TryParse(portOverride, out var parsedPort) && parsedPort > 0)
+    {
+        ub.Port = parsedPort;
+    }
+
+    configuration[configKey] = keepFullUri
+        ? ub.Uri.ToString()
+        : ub.Uri.GetLeftPart(UriPartial.Authority);
+}

@@ -46,8 +46,8 @@ namespace PhongTroAPI.SeedData
             {
                 foreach (var p in phongs)
                 {
-                    var q = "MERGE (p:Phong {id: $id}) SET p.giaThue = $gia, p.dienTich = $dienTich";
-                    await session.RunAsync(q, new { id = p.MaPhong, gia = (double)p.GiaThue, dienTich = p.DienTich ?? 0.0 });
+                    var q = "MERGE (p:Phong {id: $id}) SET p.soPhong = $soPhong, p.giaThue = $gia, p.dienTich = $dienTich";
+                    await session.RunAsync(q, new { id = p.MaPhong, soPhong = p.SoPhong ?? "", gia = (double)p.GiaThue, dienTich = p.DienTich ?? 0.0 });
                 }
             }
 

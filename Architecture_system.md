@@ -14,14 +14,15 @@ TroSmart is a smart hostel/room rental management system built with a **Client-S
    └── Redis 7.2 (:6379)         -> Session store (session:{token}), cache & notifications
 ```
 
-## 2. Infrastructure (`docker-compose.yml`)
-- **mongodb** (`mongo:6.0`): Port `27017`, root credentials `admin` / `adminpassword`, persistent volume `mongodb_data`.
-- **neo4j** (`neo4j:5.12.0`): Ports `7474` (HTTP), `7687` (Bolt), credentials `neo4j` / `adminpassword`, volume `neo4j_data`.
-- **redis** (`redis:7.2`): Port `6379`, no password, volume `redis_data`.
-- **elasticsearch** (`docker.elastic.co/elasticsearch/elasticsearch:8.10.2`): Port `9200`, `discovery.type=single-node`, `xpack.security.enabled=false`, heap `512m`, `path.repo=/usr/share/elasticsearch/backup`, volumes `es_data` & `es_backup`.
+## 2. Infrastructure (`docker-compose.yml` & `.env.example`)
+- **mongodb** (`mongo:6.0`): Host port `${MONGO_PORT:-27017}:27017`, root credentials `admin` / `adminpassword`, persistent volume `mongodb_data`.
+- **neo4j** (`neo4j:5.12.0`): Host ports `${NEO4J_HTTP_PORT:-7474}:7474` (HTTP), `${NEO4J_BOLT_PORT:-7687}:7687` (Bolt), credentials `neo4j` / `adminpassword`, volume `neo4j_data`.
+- **redis** (`redis:7.2`): Host port `${REDIS_PORT:-6379}:6379`, no password, volume `redis_data`.
+- **elasticsearch** (`docker.elastic.co/elasticsearch/elasticsearch:8.10.2`): Host port `${ELASTIC_PORT:-9200}:9200`, `discovery.type=single-node`, `xpack.security.enabled=false`, heap `512m`, volume `es_data`.
+- Root `.env.example` documents `API_PORT`, `MONGO_HOST`/`MONGO_PORT`, `NEO4J_HOST`/`NEO4J_HTTP_PORT`/`NEO4J_BOLT_PORT`, `REDIS_HOST`/`REDIS_PORT`, `ELASTIC_HOST`/`ELASTIC_PORT`, and optional `ConnectionStrings__MongoDb`.
 
 ## 3. Backend API (`PhongTroAPI/PhongTroAPI`)
-- **Framework**: ASP.NET Core 8 (`net8.0`), Swagger enabled in Development, listening on `http://0.0.0.0:5137`.
+- **Framework**: ASP.NET Core 8 (`net8.0`), Swagger enabled in Development, listening on `http://0.0.0.0:${API_PORT:-5137}` (`Program.cs` loads root `.env` if present and applies `API_PORT`/`PORT` and `*_HOST`/`*_PORT` connection overrides without overriding explicit `ConnectionStrings__*` env vars).
 - **DataAccess**: `MongoDbContext`, `Neo4jDbContext`, `RedisDbContext`, `ElasticDbContext` (NEST `7.17.5` with API versioning header for ES 8 compatibility).
 - **Repositories**:
   - `Repositories/Mongo/`: `ChiSoRepository`, `CoSoRepository`, `CounterRepository`, `HoaDonRepository`, `HopDongRepository`, `KhachThueRepository`, `LichHenRepository`, `NganHangRepository`, `NguoiQuanLyRepository`, `OGhepRepository`, `PhongRepository`, `SuCoRepository`, `TaiKhoanRepository`, `ThongBaoRepository`, `TienIchRepository`, `TinNhanRepository`.
@@ -35,7 +36,7 @@ TroSmart is a smart hostel/room rental management system built with a **Client-S
 ## 4. Frontend App (`trosmart`)
 - **Framework**: Flutter (`3.41.0`) / Dart (`3.11.0`), Android (`com.example.trosmart`, Java 17 target, Gradle `8.14`).
 - **Structure**:
-  - `lib/shared/`: `api_constants.dart` (defaults to `10.0.2.2:5137` on Android emulator and `localhost:5137` on Web/Desktop, with optional `--dart-define=API_HOST` / `API_PORT` override), `app_theme.dart`, `pdf_download_io.dart`.
+  - `lib/shared/`: `api_constants.dart` (defaults to `10.0.2.2:5137` on Android emulator and `localhost:5137` on Web/Desktop, with `--dart-define=API_BASE_URL` / `API_SCHEME` / `API_HOST` / `API_PORT` overrides; exposes `baseOrigin` and `formatImageUrl` which normalizes host, port, and relative `/uploads/...` paths), `app_theme.dart`, `pdf_download_io.dart`.
   - `lib/services/` & `lib/logic/{auth,admin,user}/`: REST API communication (including `search_recommendation_service.dart` for search/recommendations and `backup_service.dart` for full backup/restore) and state controllers.
   - `lib/models/`: Data DTOs for admin, user, and shared domain entities.
   - `lib/views/{auth,admin,user}/` & `lib/widgets/`: Screens (including `AD_SaoLuuDuLieu.dart` under Admin Drawer) and reusable UI components.

@@ -119,7 +119,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
   }
 
   Widget _buildPendingCard(InvoiceModel inv, InvoiceController controller) {
-    final proofUrl = ApiConstants.formatImageUrl('${ApiConstants.baseUrl.replaceAll('/api', '')}/uploads/payment_proofs/proof_${inv.maHoaDon}.png') ?? '';
+    final proofUrl = ApiConstants.formatImageUrl('${ApiConstants.baseOrigin}/uploads/payment_proofs/proof_${inv.maHoaDon}.png') ?? '';
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -435,7 +435,7 @@ class _ApprovePaymentScreenState extends State<ApprovePaymentScreen> {
   }
 
   void _showReceiptPreviewDialog(BuildContext context, InvoiceModel inv) {
-    final proofUrl = ApiConstants.formatImageUrl('${ApiConstants.baseUrl.replaceAll('/api', '')}/uploads/payment_proofs/proof_${inv.maHoaDon}.png') ?? '';
+    final proofUrl = ApiConstants.formatImageUrl('${ApiConstants.baseOrigin}/uploads/payment_proofs/proof_${inv.maHoaDon}.png') ?? '';
 
     showDialog(
       context: context,

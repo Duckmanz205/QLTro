@@ -7,7 +7,7 @@ import 'package:trosmart/models/user_model.dart';
 import '../../shared/api_constants.dart';
 
 class AuthService {
-  String get _baseUrl => ApiConstants.baseUrl.replaceAll('/api', '');
+  String get _baseUrl => ApiConstants.baseOrigin;
 
   /// Notifies Header/Sidebar widgets whenever session display info changes.
   static final ValueNotifier<int> sessionVersion = ValueNotifier<int>(0);

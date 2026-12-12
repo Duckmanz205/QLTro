@@ -6,7 +6,7 @@ import '../auth/auth_service.dart';
 import '../../shared/api_constants.dart';
 
 class ThongKeService {
-  String get _baseUrl => ApiConstants.baseUrl.replaceAll('/api', '');
+  String get _baseUrl => ApiConstants.baseOrigin;
   final AuthService _authService = AuthService();
 
   // -------------------------------------------------------------

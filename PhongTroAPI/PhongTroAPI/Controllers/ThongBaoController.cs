@@ -138,7 +138,7 @@ namespace PhongTroAPI.Controllers
 
             var hopDongs = tatCaHopDong.Where(hd => hd.TrangThai == "Đang hiệu lực" || hd.TrangThai == "Đã ký").ToList();
             
-            var results = new List<object>();
+            var results = new List<(int MaKhach, string? HoTen, string SoPhong)>();
 
             foreach (var hd in hopDongs)
             {
@@ -151,21 +151,21 @@ namespace PhongTroAPI.Controllers
                         var khach = tatCaKhach.FirstOrDefault(k => k.MaKhach == hd.MaKhach);
                         if (khach != null)
                         {
-                            results.Add(new
-                            {
-                                MaKhach = hd.MaKhach,
-                                HoTen = khach.HoTen,
-                                SoPhong = phong.SoPhong
-                            });
+                            results.Add((hd.MaKhach, khach.HoTen, phong.SoPhong));
                         }
                     }
                 }
             }
 
-            // Distinct
+            // Distinct theo MaKhach (gộp nhiều phòng nếu 1 khách có nhiều hợp đồng)
             var uniqueResults = results
-                .GroupBy(x => new { ((dynamic)x).MaKhach, ((dynamic)x).HoTen, ((dynamic)x).SoPhong })
-                .Select(g => g.First())
+                .GroupBy(x => x.MaKhach)
+                .Select(g => new
+                {
+                    MaKhach = g.Key,
+                    HoTen = g.First().HoTen,
+                    SoPhong = string.Join(", ", g.Select(x => x.SoPhong).Where(s => !string.IsNullOrEmpty(s)).Distinct())
+                })
                 .ToList();
 
             return Ok(uniqueResults);

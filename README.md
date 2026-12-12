@@ -46,15 +46,23 @@ trosmart/
 
 Để chạy dự án TroSmart trên máy tính local, bạn cần làm theo các bước sau:
 
-### Bước 1: Khởi động hệ sinh thái NoSQL Databases
-Dự án cung cấp sẵn file `docker-compose.yml` để dễ dàng dựng 4 database cùng lúc.
+### Bước 1: Cấu hình biến môi trường (tùy chọn) & khởi động 4 CSDL NoSQL
+Dự án cung cấp sẵn file `docker-compose.yml` và mẫu cấu hình [`.env.example`](./.env.example).
 Yêu cầu: Đã cài đặt **Docker** và **Docker Compose**.
 
-Mở terminal tại thư mục gốc của dự án (`TroSmart-main`) và chạy:
+1. *(Khuyến nghị khi chạy trên máy ảo / clone mới từ GitHub, hoặc khi bị trùng port)* Copy `.env.example` thành `.env` tại thư mục gốc:
+   - Nếu máy ảo chỉ dùng MongoDB trong Docker (có tài khoản `admin` / `adminpassword`), hãy bỏ dấu `#` ở dòng `ConnectionStrings__MongoDb=mongodb://admin:adminpassword@localhost:27017/?authSource=admin` trong `.env`.
+   - Nếu bất kỳ port nào (`5137`, `27017`, `7474`, `7687`, `6379`, `9200`) bị trùng trên máy ảo, chỉ cần đổi giá trị tương ứng trong `.env`.
+2. Mở terminal tại thư mục gốc của dự án (`QLTro`) và chạy:
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
-Lệnh này sẽ tải image và chạy 4 container: `mongodb` (port 27017), `elasticsearch` (port 9200), `neo4j` (port 7474, 7687) và `redis` (port 6379).
+Lệnh này sẽ tải image và chạy 4 container: `mongodb` (mặc định `27017`), `elasticsearch` (`9200`), `neo4j` (`7474`, `7687`) và `redis` (`6379`).
+
+3. *(Nếu clone mới từ GitHub)* Nạp dữ liệu mẫu cho cả 4 CSDL NoSQL (vì thư mục `SeedData/Data/*.json` không đẩy lên Git):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_all.ps1 -Db all -Step create_insert
+```
 
 ### Bước 2: Khởi động Backend API
 1. Chuyển vào thư mục Backend:
@@ -66,11 +74,11 @@ cd PhongTroAPI/PhongTroAPI
 dotnet restore
 dotnet build
 ```
-3. Chạy API:
+3. Chạy API (tự động đọc file `.env` ở thư mục gốc nếu có):
 ```bash
 dotnet run
 ```
-API sẽ chạy ở địa chỉ mặc định (vd: `http://localhost:5137`). (Lưu ý: Data seeding từ file SQL cũ đã được tích hợp qua module `DataSeeder`).
+API mặc định chạy ở `http://0.0.0.0:5137` (hoặc theo `API_PORT` trong `.env`).
 
 ### Bước 3: Khởi động Frontend Flutter
 1. Chuyển sang thư mục ứng dụng Flutter:
@@ -85,7 +93,12 @@ flutter pub get
 ```bash
 flutter run
 ```
-*(Hãy chắc chắn đổi Base URL trong source code Flutter về `http://localhost:5137/api` hoặc IPv4 của máy tính nếu chạy trên máy ảo di động).*
+- Nếu bạn đổi `API_PORT` hoặc chạy Backend trên máy ảo khác IP, **không cần sửa source code**, chỉ cần truyền `--dart-define`:
+```bash
+flutter run --dart-define=API_HOST=<IP_MAY_AO> --dart-define=API_PORT=5137
+# hoặc chỉ định trọn URL:
+flutter run --dart-define=API_BASE_URL=http://<IP_MAY_AO>:5137/api
+```
 
 ---
 
