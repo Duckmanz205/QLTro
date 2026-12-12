@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.DTOs;
 using PhongTroAPI.Repositories.Mongo;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace PhongTroAPI.Controllers
@@ -48,7 +49,9 @@ namespace PhongTroAPI.Controllers
                 if (quanLy != null) sdtDb = quanLy.Sdt;
             }
 
-            if (sdtDb == null || sdtDb.Trim() != request.SDT.Trim())
+            var normalizedDbPhone = Regex.Replace(sdtDb ?? string.Empty, @"\s+", string.Empty);
+            var normalizedInputPhone = Regex.Replace(request.SDT ?? string.Empty, @"\s+", string.Empty);
+            if (string.IsNullOrEmpty(normalizedDbPhone) || normalizedDbPhone != normalizedInputPhone)
                 return BadRequest(new { message = "Số điện thoại không khớp với tài khoản" });
 
             return Ok(new { message = "Xác minh thành công" });

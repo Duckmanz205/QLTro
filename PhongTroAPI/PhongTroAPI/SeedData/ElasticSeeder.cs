@@ -26,13 +26,14 @@ namespace PhongTroAPI.SeedData
         {
             var phongs = await _phongRepo.GetAllAsync() ?? new List<PhongTroAPI.Entities.Phong>();
             var validIds = new HashSet<string>(phongs.Select(p => p.MaPhong.ToString()));
+            var tienIchLookup = await _syncService.BuildTienIchLookupAsync();
 
             foreach (var phong in phongs)
             {
                 var coso = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
                 if (coso != null)
                 {
-                    await _syncService.SyncPhongToElasticAsync(phong, coso);
+                    await _syncService.SyncPhongToElasticAsync(phong, coso, tienIchLookup);
                 }
             }
 

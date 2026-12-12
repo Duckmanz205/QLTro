@@ -1,3 +1,5 @@
+import '../../shared/tien_ich_parser.dart';
+
 class CoSoDashboardModel {
   final int maCoSo;
   final String tenCoSo;
@@ -11,6 +13,7 @@ class CoSoDashboardModel {
   final double? lapDay;
   final num? doanhThu;
   final String? hinhAnhCoSo;
+  final String? moTa;
 
   final List<String> tienIches;
 
@@ -25,6 +28,7 @@ class CoSoDashboardModel {
     this.lapDay,
     this.doanhThu,
     this.hinhAnhCoSo,
+    this.moTa,
     this.tienIches = const [],
   });
 
@@ -42,9 +46,8 @@ class CoSoDashboardModel {
       lapDay: (get('lapDay', 'LapDay') as num?)?.toDouble(),
       doanhThu: get('doanhThu', 'DoanhThu'),
       hinhAnhCoSo: get('hinhAnhCoSo', 'HinhAnhCoSo'),
-      tienIches: ((get('tienIches', 'TienIches') as List?) ?? [])
-          .map((e) => e.toString())
-          .toList(),
+      moTa: get('moTa', 'MoTa')?.toString(),
+      tienIches: parseTienIchNames(get('tienIches', 'TienIches')),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trosmart/logic/auth/auth_service.dart';
 import 'package:trosmart/views/user/navigation_screen.dart';
@@ -35,16 +36,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    final hoTen = _nameController.text.trim();
-    final sDT = _phoneController.text.trim();
+    final hoTen = _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final sDT = AuthService.normalizePhone(_phoneController.text);
     // _emailController được dùng làm TenDangNhap (username)
     final tenDangNhap = _emailController.text.trim();
     final matKhau = _passwordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
 
-    if (hoTen.isEmpty || tenDangNhap.isEmpty || matKhau.isEmpty) {
+    if (hoTen.isEmpty || sDT.isEmpty || tenDangNhap.isEmpty || matKhau.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Vui lòng điền đầy đủ thông tin!')),
+      );
+      return;
+    }
+
+    final phoneError = AuthService.validatePhone(sDT);
+    if (phoneError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(phoneError), backgroundColor: Colors.red),
+      );
+      return;
+    }
+
+    final usernameError = AuthService.validateUsername(tenDangNhap);
+    if (usernameError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(usernameError), backgroundColor: Colors.red),
+      );
+      return;
+    }
+
+    final passwordError = AuthService.validatePassword(matKhau);
+    if (passwordError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(passwordError), backgroundColor: Colors.red),
       );
       return;
     }
@@ -64,7 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         tenDangNhap,
         matKhau,
         hoTen,
-        sDT.isEmpty ? null : sDT,
+        sDT,
         _selectedRole,
       );
 
@@ -159,8 +184,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         _buildInputField(
                           label: "SỐ ĐIỆN THOẠI",
                           icon: Icons.phone_android,
-                          hint: "0123 456 789",
+                          hint: "0912345678",
                           keyboardType: TextInputType.phone,
+                          subText: "Bắt buộc, gồm 10–11 chữ số (tự động xóa khoảng trắng)",
+                          inputFormatters: [
+                            FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                          ],
                           controller: _phoneController,
                         ),
                         const SizedBox(height: 20),
@@ -173,6 +202,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           icon: Icons.person_outline,
                           hint: "Tên để đăng nhập vào hệ thống",
                           keyboardType: TextInputType.text,
+                          subText: "Từ 3–50 ký tự, chỉ gồm chữ không dấu, số và dấu _",
                           controller: _emailController,
                         ),
                         const SizedBox(height: 20),
@@ -184,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           isPassword: true,
                           obscureText: _obscurePassword,
                           onToggleVisibility: () => setState(() => _obscurePassword = !_obscurePassword),
-                          subText: "Ít nhất 8 ký tự, bao gồm chữ và số",
+                          subText: "Ít nhất 6 ký tự",
                           controller: _passwordController,
                         ),
                         const SizedBox(height: 20),
@@ -441,6 +471,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool obscureText = false,
     VoidCallback? onToggleVisibility,
     String? subText,
+    List<TextInputFormatter>? inputFormatters,
     TextEditingController? controller,
   }) {
     return Column(
@@ -470,6 +501,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controller: controller,
             obscureText: obscureText,
             keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
             style: const TextStyle(color: Color(0xFF0D0F11), fontSize: 15),
             decoration: InputDecoration(
               border: InputBorder.none,

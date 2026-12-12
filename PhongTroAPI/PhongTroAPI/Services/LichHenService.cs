@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,74 +9,108 @@ using PhongTroAPI.Repositories.Redis;
 
 namespace PhongTroAPI.Services
 {
+    public record LichHenCreateResult(bool Success, int StatusCode, string Message);
+
     public class LichHenService
     {
         private readonly LichHenRepository _lichHenRepo;
         private readonly PhongRepository _phongRepo;
         private readonly CoSoRepository _coSoRepo;
-        private readonly NotificationRepository _notiRepo;
         private readonly CounterRepository _counterRepo;
-        private readonly ThongBaoRepository _thongBaoRepo;
+        private readonly NotificationService _notificationService;
         private readonly GraphService _graphService;
 
         public LichHenService(
             LichHenRepository lichHenRepo,
             PhongRepository phongRepo,
             CoSoRepository coSoRepo,
-            NotificationRepository notiRepo,
             CounterRepository counterRepo,
-            ThongBaoRepository thongBaoRepo,
+            NotificationService notificationService,
             GraphService graphService)
         {
             _lichHenRepo = lichHenRepo;
             _phongRepo = phongRepo;
             _coSoRepo = coSoRepo;
-            _notiRepo = notiRepo;
             _counterRepo = counterRepo;
-            _thongBaoRepo = thongBaoRepo;
+            _notificationService = notificationService;
             _graphService = graphService;
         }
 
         public async Task<bool> CreateLichHenAsync(CreateLichHenDto dto)
         {
+            var result = await CreateLichHenWithValidationAsync(dto);
+            return result.Success;
+        }
+
+        /// <summary>
+        /// Validates room existence, room availability (when booking a viewing), and optional facility ownership
+        /// before allocating sequence IDs, saving the appointment, and dispatching notifications.
+        /// </summary>
+        public async Task<LichHenCreateResult> CreateLichHenWithValidationAsync(
+            CreateLichHenDto? dto,
+            bool requireAvailableRoom = true,
+            int? requiredManagerId = null)
+        {
+            if (dto == null || dto.MaPhong <= 0)
+            {
+                return new LichHenCreateResult(false, 400, "Mã phòng không hợp lệ.");
+            }
+
+            var room = await _phongRepo.GetByIdAsync(dto.MaPhong);
+            if (room == null)
+            {
+                return new LichHenCreateResult(false, 404, "Không tìm thấy phòng yêu cầu.");
+            }
+
+            var coSo = await _coSoRepo.GetByIdAsync(room.MaCoSo);
+            if (requiredManagerId.HasValue && (coSo == null || coSo.MaQuanLy != requiredManagerId.Value))
+            {
+                return new LichHenCreateResult(false, 403, "Bạn không có quyền tạo lịch cho phòng thuộc cơ sở khác.");
+            }
+
+            if (requireAvailableRoom &&
+                !string.Equals(room.TrangThai?.Trim(), "Trống", StringComparison.OrdinalIgnoreCase))
+            {
+                return new LichHenCreateResult(
+                    false,
+                    400,
+                    $"Phòng {room.SoPhong} hiện đang ở trạng thái '{room.TrangThai}', chỉ có thể đặt lịch cho phòng Trống.");
+            }
+
             var lichHen = new LichHenXemPhong
             {
                 MaLichHen = await _counterRepo.GetNextSequenceValueAsync("lichhen_id"),
-                MaKhach = dto.MaKhach,        
-                HoTenKhach = dto.HoTenKhach ?? "Khách ẩn danh",
-                Sdtkhach = dto.SdtKhach,       
+                MaKhach = dto.MaKhach,
+                HoTenKhach = string.IsNullOrWhiteSpace(dto.HoTenKhach) ? "Khách ẩn danh" : dto.HoTenKhach.Trim(),
+                Sdtkhach = dto.SdtKhach,
                 MaPhong = dto.MaPhong,
                 ThoiGianHen = dto.ThoiGianHen,
                 GhiChu = dto.GhiChu,
-                TrangThai = "Chờ xác nhận",    
+                TrangThai = "Chờ xác nhận",
                 NgayTao = DateTime.Now
             };
 
             await _lichHenRepo.CreateAsync(lichHen);
 
-            var room = await _phongRepo.GetByIdAsync(dto.MaPhong);
-            var coSo = room != null ? await _coSoRepo.GetByIdAsync(room.MaCoSo) : null;
+            int? maQuanLy = coSo?.MaQuanLy;
+            string tenCoSo = coSo?.TenCoSo ?? "";
 
-            if (room != null && dto.MaKhach.HasValue && dto.MaKhach.Value > 0)
+            if (maQuanLy.HasValue && maQuanLy.Value > 0)
             {
-                int? maQuanLy = coSo?.MaQuanLy;
-                string tenCoSo = coSo?.TenCoSo ?? "";
-
-                if (maQuanLy.HasValue)
+                var thongBaoAdmin = new ThongBao
                 {
-                    var thongBaoAdmin = new ThongBao
-                    {
-                        MaKhach = dto.MaKhach.Value,
-                        MaQuanLy = maQuanLy.Value,
-                        TieuDe = "Đặt lịch xem phòng mới",
-                        NoiDung = $"Khách hàng {dto.HoTenKhach} đã đặt lịch xem phòng {room.SoPhong} ({tenCoSo}) vào lúc {dto.ThoiGianHen:dd/MM/yyyy HH:mm}.",
-                        DaDoc = false,
-                        NgayGui = DateTime.Now
-                    };
-                    // Push notification to Redis for Admin (using user/admin ID convention or separate queue)
-                    await _notiRepo.AddNotificationAsync(maQuanLy.Value, thongBaoAdmin);
-                }
+                    MaKhach = dto.MaKhach ?? 0,
+                    MaQuanLy = maQuanLy.Value,
+                    TieuDe = "Đặt lịch xem phòng mới",
+                    NoiDung = $"Khách hàng {lichHen.HoTenKhach} đã đặt lịch xem phòng {room.SoPhong} ({tenCoSo}) vào lúc {dto.ThoiGianHen:dd/MM/yyyy HH:mm}.",
+                    DaDoc = false,
+                    NgayGui = DateTime.Now
+                };
+                await _notificationService.SendAsync(thongBaoAdmin, maQuanLy.Value, "admin");
+            }
 
+            if (dto.MaKhach.HasValue && dto.MaKhach.Value > 0)
+            {
                 var thongBaoUser = new ThongBao
                 {
                     MaKhach = dto.MaKhach.Value,
@@ -86,11 +120,11 @@ namespace PhongTroAPI.Services
                     DaDoc = false,
                     NgayGui = DateTime.Now
                 };
-                await _notiRepo.AddNotificationAsync(dto.MaKhach.Value, thongBaoUser);
+                await _notificationService.SendAsync(thongBaoUser, dto.MaKhach.Value, "user");
                 await _graphService.AddViewRelationAsync(dto.MaKhach.Value, dto.MaPhong);
             }
 
-            return true;
+            return new LichHenCreateResult(true, 200, "Đặt lịch xem phòng thành công!");
         }
 
         public async Task<List<LichHenRenderDto>> GetDanhSachLichHenAsync(int? maQuanLy = null)

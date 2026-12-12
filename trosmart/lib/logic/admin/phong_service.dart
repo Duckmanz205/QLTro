@@ -7,6 +7,7 @@ import '../../models/admin/phong_model.dart';
 import '../../models/admin/phong_view_model.dart';
 import '../../models/admin/tien_ich_model.dart';
 import '../../shared/api_constants.dart';
+import '../../shared/upload_helper.dart';
 import '../auth/auth_service.dart';
 
 class PhongService {
@@ -201,17 +202,23 @@ class PhongService {
     required int maPhong,
     required XFile file,
   }) async {
+    final bytes = await file.readAsBytes();
+    final fileName = file.name.isNotEmpty ? file.name : 'upload.jpg';
+    final validationError = validateImageFile(fileName, bytes);
+    if (validationError != null) {
+      throw Exception(validationError);
+    }
+
     final uri = Uri.parse('$baseUrl/Phong/$maPhong/image');
     final request = http.MultipartRequest('POST', uri);
     final headers = await _getHeaders();
     request.headers.addAll(headers);
 
-    final bytes = await file.readAsBytes();
     request.files.add(
       http.MultipartFile.fromBytes(
         'file',
         bytes,
-        filename: file.name,
+        filename: fileName,
       ),
     );
 
@@ -220,8 +227,7 @@ class PhongService {
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(
-        'Không lưu được ảnh vào backend. '
-        'Status: ${response.statusCode}, Body: ${response.body}',
+        extractUploadErrorMessage(response, 'Không lưu được ảnh vào backend'),
       );
     }
   }

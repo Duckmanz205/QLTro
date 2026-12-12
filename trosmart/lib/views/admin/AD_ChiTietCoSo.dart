@@ -169,6 +169,18 @@ class _CoSoDetailViewState
                         height: 18),
 
                     _sectionTitle(
+                      'MÔ TẢ CƠ SỞ',
+                    ),
+
+                    const SizedBox(
+                        height: 10),
+
+                    _buildDescriptionBox(coSo),
+
+                    const SizedBox(
+                        height: 18),
+
+                    _sectionTitle(
                       'TIỆN ÍCH CƠ SỞ',
                     ),
 
@@ -571,6 +583,40 @@ class _CoSoDetailViewState
     );
   }
 
+  Widget _buildDescriptionBox(
+      CoSoDetailModel coSo) {
+    final text = (coSo.moTa != null &&
+            coSo.moTa!.trim().isNotEmpty)
+        ? coSo.moTa!.trim()
+        : 'Chưa có mô tả cho cơ sở này.';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius:
+            BorderRadius.circular(16),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: (coSo.moTa != null &&
+                  coSo.moTa!
+                      .trim()
+                      .isNotEmpty)
+              ? Colors.black
+                  .withValues(alpha: 0.72)
+              : Colors.black
+                  .withValues(alpha: 0.45),
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          height: 1.45,
+        ),
+      ),
+    );
+  }
+
   Widget _buildTienIchBox(
       CoSoDetailModel coSo) {
     if (coSo.tienIches.isEmpty) {
@@ -587,8 +633,13 @@ class _CoSoDetailViewState
                   16),
         ),
 
-        child: const Text(
+        child: Text(
           'Cơ sở này chưa có tiện ích',
+          style: TextStyle(
+            color: Colors.black.withValues(alpha: 0.55),
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       );
     }
@@ -625,10 +676,19 @@ class _CoSoDetailViewState
               borderRadius:
                   BorderRadius.circular(
                       18),
+              border: Border.all(
+                color: const Color(0xFF8A36B0)
+                    .withValues(alpha: 0.18),
+              ),
             ),
 
             child: Text(
               item.tenTienIch,
+              style: const TextStyle(
+                color: Color(0xFF7B2CBF),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           );
         }).toList(),
@@ -672,75 +732,9 @@ class _CoSoDetailViewState
     CoSoDetailModel coSo,
     PhongMiniModel room,
   ) {
-    return InkWell(
-      borderRadius:
-          BorderRadius.circular(16),
-
-      onTap: () =>
-          _openPhongDetail(coSo, room),
-
-      child: Container(
-        margin:
-            const EdgeInsets.only(
-                bottom: 10),
-
-        padding:
-            const EdgeInsets.all(14),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius:
-              BorderRadius.circular(
-                  16),
-        ),
-
-        child: Row(
-          children: [
-            const Icon(
-              Icons.meeting_room_rounded,
-              color: Color(0xFF8A36B0),
-            ),
-
-            const SizedBox(width: 12),
-
-            Expanded(
-              child: Text(
-                'Phòng ${room.soPhong}',
-              ),
-            ),
-
-            _roomStatusBadge(room),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _roomStatusBadge(
-      PhongMiniModel room) {
-    final isTrong = room.trong;
-
-    return Container(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 6,
-      ),
-
-      decoration: BoxDecoration(
-        color: isTrong
-            ? Colors.green.shade100
-            : Colors.purple.shade100,
-
-        borderRadius:
-            BorderRadius.circular(20),
-      ),
-
-      child: Text(
-        isTrong
-            ? 'Trống'
-            : 'Đang thuê',
-      ),
+    return CoSoRoomPreviewCard(
+      room: room,
+      onTap: () => _openPhongDetail(coSo, room),
     );
   }
 
@@ -984,4 +978,133 @@ class _CoSoDetailViewState
       ),
     );
   }
+}
+
+class CoSoRoomPreviewCard extends StatelessWidget {
+  final PhongMiniModel room;
+  final VoidCallback? onTap;
+
+  const CoSoRoomPreviewCard({
+    super.key,
+    required this.room,
+    this.onTap,
+  });
+
+  static String formatCurrency(num value) {
+    final digits = value.toStringAsFixed(0);
+    return digits.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => '.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = _resolveStatusStyle(room);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.meeting_room_rounded,
+              color: Color(0xFF8A36B0),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Phòng ${room.soPhong}',
+                    style: const TextStyle(
+                      color: Color(0xFF191622),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${formatCurrency(room.giaThue)} đ/tháng',
+                    style: const TextStyle(
+                      color: Color(0xFF7B2CBF),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: badge.bgColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                badge.label,
+                style: TextStyle(
+                  color: badge.textColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  _RoomBadgeStyle _resolveStatusStyle(PhongMiniModel room) {
+    if (room.trong) {
+      return const _RoomBadgeStyle(
+        label: 'Trống',
+        bgColor: Color(0xFFE7FFF8),
+        textColor: Color(0xFF14B88A),
+      );
+    }
+    if (room.baoTri) {
+      return const _RoomBadgeStyle(
+        label: 'Bảo trì',
+        bgColor: Color(0xFFFFF3D9),
+        textColor: Color(0xFFD97706),
+      );
+    }
+    if (room.coNguoi) {
+      return const _RoomBadgeStyle(
+        label: 'Đang thuê',
+        bgColor: Color(0xFFF2E9FA),
+        textColor: Color(0xFF7B2CBF),
+      );
+    }
+    return _RoomBadgeStyle(
+      label: room.statusLabel,
+      bgColor: const Color(0xFFF3F4F6),
+      textColor: const Color(0xFF4B5563),
+    );
+  }
+}
+
+class _RoomBadgeStyle {
+  final String label;
+  final Color bgColor;
+  final Color textColor;
+
+  const _RoomBadgeStyle({
+    required this.label,
+    required this.bgColor,
+    required this.textColor,
+  });
 }

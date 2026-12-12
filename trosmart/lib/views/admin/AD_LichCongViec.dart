@@ -260,12 +260,18 @@ class _AdLichCongViecState extends State<AdLichCongViec> {
             child: ChoiceChip(
               label: Text(tab),
               selected: isSelected,
-              selectedColor: const Color(0xFF8A56AC),
-              backgroundColor: const Color(0xFFF1F5F9),
+              selectedColor: const Color(0xFF6A3092),
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+              side: BorderSide(
+                color: isSelected
+                    ? const Color(0xFF6A3092)
+                    : const Color(0xFFE2DCEB),
+              ),
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : Colors.black87,
+                color: isSelected ? Colors.white : const Color(0xFF191622),
                 fontWeight: FontWeight.bold,
-                fontSize: 12
+                fontSize: 12,
               ),
               onSelected: (bool selected) {
                 if (selected) {

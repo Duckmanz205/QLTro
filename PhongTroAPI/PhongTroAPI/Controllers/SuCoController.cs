@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.Entities;
 using PhongTroAPI.Repositories.Mongo;
-using PhongTroAPI.Repositories.Redis;
+using PhongTroAPI.Services;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,8 +20,7 @@ namespace PhongTroAPI.Controllers
         private readonly CoSoRepository _coSoRepo;
         private readonly KhachThueRepository _khachRepo;
         private readonly CounterRepository _counterRepo;
-        private readonly NotificationRepository _notificationRepo;
-        private readonly ThongBaoRepository _thongBaoRepo;
+        private readonly NotificationService _notificationService;
 
         public SuCoController(
             SuCoRepository suCoRepo,
@@ -29,16 +28,14 @@ namespace PhongTroAPI.Controllers
             CoSoRepository coSoRepo,
             KhachThueRepository khachRepo,
             CounterRepository counterRepo,
-            NotificationRepository notificationRepo,
-            ThongBaoRepository thongBaoRepo)
+            NotificationService notificationService)
         {
             _suCoRepo = suCoRepo;
             _phongRepo = phongRepo;
             _coSoRepo = coSoRepo;
             _khachRepo = khachRepo;
             _counterRepo = counterRepo;
-            _notificationRepo = notificationRepo;
-            _thongBaoRepo = thongBaoRepo;
+            _notificationService = notificationService;
         }
 
         [HttpGet]
@@ -120,27 +117,37 @@ namespace PhongTroAPI.Controllers
         [HttpPut("{id}/status")]
         public async Task<IActionResult> UpdateSuCoStatus(int id, [FromBody] string trangThai)
         {
+            if (string.IsNullOrWhiteSpace(trangThai))
+                return BadRequest("Trạng thái mới không được để trống");
+
             var suCo = await _suCoRepo.GetByIdAsync(id);
             if (suCo == null) return NotFound();
 
-            suCo.TrangThai = trangThai;
-            if (trangThai == "Đã hoàn thành")
+            var normalizedStatus = trangThai.Trim();
+            suCo.TrangThai = normalizedStatus;
+            if (normalizedStatus == "Đã hoàn thành")
             {
                 suCo.NgayXuLy = DateTime.Now;
             }
 
             await _suCoRepo.UpdateAsync(id, suCo);
 
-            // Notify user via Redis
-            var thongBao = new ThongBao
+            if (suCo.MaKhach > 0)
             {
-                MaKhach = suCo.MaKhach,
-                TieuDe = $"Cập nhật sự cố: {suCo.TieuDe}",
-                NoiDung = $"Sự cố '{suCo.TieuDe}' của bạn đã được Admin chuyển sang trạng thái: {trangThai}.",
-                NgayGui = DateTime.Now,
-                DaDoc = false,
-            };
-            await _notificationRepo.AddNotificationAsync(suCo.MaKhach, thongBao);
+                var phong = await _phongRepo.GetByIdAsync(suCo.MaPhong);
+                var coSo = phong != null ? await _coSoRepo.GetByIdAsync(phong.MaCoSo) : null;
+
+                var thongBao = new ThongBao
+                {
+                    MaKhach = suCo.MaKhach,
+                    MaQuanLy = coSo?.MaQuanLy,
+                    TieuDe = $"Cập nhật sự cố: {suCo.TieuDe}",
+                    NoiDung = $"Sự cố '{suCo.TieuDe}' của bạn đã được Admin chuyển sang trạng thái: {normalizedStatus}.",
+                    NgayGui = DateTime.Now,
+                    DaDoc = false,
+                };
+                await _notificationService.SendAsync(thongBao, suCo.MaKhach, "user");
+            }
 
             return NoContent();
         }
@@ -148,13 +155,13 @@ namespace PhongTroAPI.Controllers
         [HttpPost("upload-image")]
         public async Task<IActionResult> UploadImage(IFormFile file)
         {
-            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+            var validation = await PhongTroAPI.Services.ImageUploadValidator.ValidateAsync(file);
+            if (!validation.IsValid) return BadRequest(new { message = validation.ErrorMessage });
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "su_co");
             Directory.CreateDirectory(folder);
 
-            var extension = Path.GetExtension(file.FileName);
-            var fileName = $"su_co_{DateTime.Now.Ticks}_{Guid.NewGuid():N}{extension}";
+            var fileName = $"su_co_{DateTime.Now.Ticks}_{Guid.NewGuid():N}{validation.Extension}";
             var filePath = Path.Combine(folder, fileName);
 
             using (var stream = new FileStream(filePath, FileMode.Create))

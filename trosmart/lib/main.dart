@@ -17,7 +17,7 @@ class TroSmartApp extends StatelessWidget {
       title: 'TroSmart',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
         return MediaQuery(

@@ -28,6 +28,7 @@ namespace PhongTroAPI.Services
         private readonly CounterRepository _counterRepo;
         private readonly SyncService _syncService;
         private readonly GraphRepository _graphRepo;
+        private readonly NotificationService _notificationService;
 
         public HopDongService(
             HopDongRepository hopDongRepo,
@@ -38,7 +39,8 @@ namespace PhongTroAPI.Services
             ChiSoRepository chiSoRepo,
             CounterRepository counterRepo,
             SyncService syncService,
-            GraphRepository graphRepo)
+            GraphRepository graphRepo,
+            NotificationService notificationService)
         {
             _hopDongRepo = hopDongRepo;
             _phongRepo = phongRepo;
@@ -49,6 +51,53 @@ namespace PhongTroAPI.Services
             _counterRepo = counterRepo;
             _syncService = syncService;
             _graphRepo = graphRepo;
+            _notificationService = notificationService;
+        }
+
+        private static decimal ResolveGiaThue(HopDongThue? hopDong, Phong? phong)
+        {
+            if (hopDong?.GiaThue is decimal contractPrice && contractPrice > 0)
+            {
+                return contractPrice;
+            }
+            return phong?.GiaThue ?? 0m;
+        }
+
+        private static string? NormalizeOptionalNote(string? ghiChu)
+        {
+            return string.IsNullOrWhiteSpace(ghiChu) ? null : ghiChu.Trim();
+        }
+
+        private static HopDongRenderDto MapToRenderDto(
+            HopDongThue hd,
+            Phong? phong,
+            CoSo? coSo,
+            KhachThue? khach,
+            NguoiQuanLy? quanLy)
+        {
+            return new HopDongRenderDto
+            {
+                MaHopDong = hd.MaHopDong,
+                MaKhach = hd.MaKhach,
+                MaPhong = hd.MaPhong,
+                TenKhach = khach?.HoTen ?? "N/A",
+                CCCD = khach?.Cccd ?? "N/A",
+                SDT = khach?.Sdt ?? "N/A",
+                SoPhong = phong?.SoPhong ?? "N/A",
+                TenCoSo = coSo?.TenCoSo ?? "N/A",
+                GiaThue = ResolveGiaThue(hd, phong),
+                TienCoc = hd.TienCoc ?? 0m,
+                GhiChu = hd.GhiChu,
+                NgayBatDau = hd.NgayBatDau,
+                NgayKetThuc = hd.NgayKetThuc ?? DateOnly.MinValue,
+                TrangThai = hd.TrangThai,
+                UrlChuKy = ExtractSignatureUrl(hd.ChuKy),
+                TenQuanLy = quanLy?.HoTen ?? "N/A",
+                SdtQuanLy = quanLy?.Sdt ?? "N/A",
+                EmailQuanLy = quanLy?.Email ?? "N/A",
+                LyDoKetThucSom = hd.LyDoKetThucSom,
+                NgayMuonKetThuc = hd.NgayMuonKetThuc
+            };
         }
 
         private async Task SyncPhongSafeAsync(Phong phong, CoSo? coSo = null)
@@ -83,29 +132,7 @@ namespace PhongTroAPI.Services
                 var khach = await _khachThueRepo.GetByIdAsync(hd.MaKhach);
                 var quanLy = coSo?.MaQuanLy.HasValue == true ? await _quanLyRepo.GetByIdAsync(coSo.MaQuanLy.Value) : null;
 
-                var dto = new HopDongRenderDto
-                {
-                    MaHopDong = hd.MaHopDong,
-                    MaKhach = hd.MaKhach,
-                    MaPhong = hd.MaPhong,
-                    TenKhach = khach?.HoTen ?? "N/A",
-                    CCCD = khach?.Cccd ?? "N/A",
-                    SDT = khach?.Sdt ?? "N/A",
-                    SoPhong = phong?.SoPhong ?? "N/A",
-                    TenCoSo = coSo?.TenCoSo ?? "N/A",
-                    GiaThue = phong?.GiaThue ?? 0m,
-                    TienCoc = hd.TienCoc ?? 0m,
-                    NgayBatDau = hd.NgayBatDau,
-                    NgayKetThuc = hd.NgayKetThuc ?? DateOnly.MinValue,
-                    TrangThai = hd.TrangThai,
-                    UrlChuKy = ExtractSignatureUrl(hd.ChuKy),
-                    TenQuanLy = quanLy?.HoTen ?? "N/A",
-                    SdtQuanLy = quanLy?.Sdt ?? "N/A",
-                    EmailQuanLy = quanLy?.Email ?? "N/A",
-                    LyDoKetThucSom = hd.LyDoKetThucSom,
-                    NgayMuonKetThuc = hd.NgayMuonKetThuc
-                };
-                result.Add(dto);
+                result.Add(MapToRenderDto(hd, phong, coSo, khach, quanLy));
             }
 
             return result.OrderByDescending(x => x.MaHopDong).ToList();
@@ -120,6 +147,9 @@ namespace PhongTroAPI.Services
             if (maQuanLy.HasValue && (coSo == null || coSo.MaQuanLy != maQuanLy.Value)) return false;
 
             var maHD = await _counterRepo.GetNextSequenceValueAsync("hopdong_id");
+            decimal effectiveGiaThue = (dto.GiaThue.HasValue && dto.GiaThue.Value > 0)
+                ? dto.GiaThue.Value
+                : phong.GiaThue;
 
             var hopDong = new HopDongThue
             {
@@ -128,7 +158,9 @@ namespace PhongTroAPI.Services
                 MaKhach = dto.MaKhach,
                 NgayBatDau = dto.NgayBatDau,
                 NgayKetThuc = dto.NgayKetThuc,
+                GiaThue = effectiveGiaThue,
                 TienCoc = dto.TienCoc,
+                GhiChu = NormalizeOptionalNote(dto.GhiChu),
                 ChiSoDienCu = dto.ChiSoDienCu,
                 ChiSoNuocCu = dto.ChiSoNuocCu,
                 TrangThai = "Chờ khách ký", 
@@ -136,6 +168,21 @@ namespace PhongTroAPI.Services
             };
 
             await _hopDongRepo.CreateAsync(hopDong);
+
+            if (dto.MaKhach > 0)
+            {
+                await _notificationService.SendAsync(
+                    new ThongBao
+                    {
+                        MaKhach = dto.MaKhach,
+                        MaQuanLy = coSo?.MaQuanLy ?? maQuanLy,
+                        TieuDe = "Hợp đồng thuê phòng mới chờ ký",
+                        NoiDung = $"Chủ trọ đã lập hợp đồng nháp cho phòng {phong.SoPhong} ({coSo?.TenCoSo ?? "TroSmart"}), giá thuê {effectiveGiaThue:N0} VNĐ/tháng. Vui lòng kiểm tra và ký xác nhận."
+                    },
+                    redisRecipientId: dto.MaKhach,
+                    redisScope: "user");
+            }
+
             return true;
         }
 
@@ -156,7 +203,15 @@ namespace PhongTroAPI.Services
 
             hopDong.NgayBatDau = dto.NgayBatDau;
             hopDong.NgayKetThuc = dto.NgayKetThuc;
+            if (dto.GiaThue.HasValue && dto.GiaThue.Value > 0)
+            {
+                hopDong.GiaThue = dto.GiaThue.Value;
+            }
             hopDong.TienCoc = dto.TienCoc;
+            if (dto.GhiChu != null)
+            {
+                hopDong.GhiChu = NormalizeOptionalNote(dto.GhiChu);
+            }
 
             await _hopDongRepo.UpdateAsync(maHopDong, hopDong);
             return true;
@@ -250,28 +305,7 @@ namespace PhongTroAPI.Services
             var khach = await _khachThueRepo.GetByIdAsync(hd.MaKhach);
             var quanLy = coSo?.MaQuanLy.HasValue == true ? await _quanLyRepo.GetByIdAsync(coSo.MaQuanLy.Value) : null;
 
-            return new HopDongRenderDto
-            {
-                MaHopDong = hd.MaHopDong,
-                MaKhach = hd.MaKhach,
-                MaPhong = hd.MaPhong,
-                TenKhach = khach?.HoTen ?? "N/A",
-                CCCD = khach?.Cccd ?? "N/A",
-                SDT = khach?.Sdt ?? "N/A",
-                SoPhong = phong?.SoPhong ?? "N/A",
-                TenCoSo = coSo?.TenCoSo ?? "N/A",
-                GiaThue = phong?.GiaThue ?? 0m,
-                TienCoc = hd.TienCoc ?? 0m,
-                NgayBatDau = hd.NgayBatDau,
-                NgayKetThuc = hd.NgayKetThuc ?? DateOnly.MinValue,
-                TrangThai = hd.TrangThai,
-                UrlChuKy = ExtractSignatureUrl(hd.ChuKy),
-                TenQuanLy = quanLy?.HoTen ?? "N/A",
-                SdtQuanLy = quanLy?.Sdt ?? "N/A",
-                EmailQuanLy = quanLy?.Email ?? "N/A",
-                LyDoKetThucSom = hd.LyDoKetThucSom,
-                NgayMuonKetThuc = hd.NgayMuonKetThuc
-            };
+            return MapToRenderDto(hd, phong, coSo, khach, quanLy);
         }
 
         public async Task<bool> GiaHanHopDongAsync(int maHopDong, GiaHanHopDongDto dto, int? maQuanLy = null)
@@ -555,7 +589,7 @@ namespace PhongTroAPI.Services
                 y += 18;
                 y = DrawWrappedText(gfx, $"Điều 1. Bên A đồng ý cho Bên B thuê phòng số {phongSo} thuộc cơ sở {coSoTen} tại địa chỉ {coSoDiaChi}.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y = DrawWrappedText(gfx, $"Điều 2. Thời hạn thuê phòng là từ ngày {contract.NgayBatDau:dd/MM/yyyy} đến ngày {contract.NgayKetThuc:dd/MM/yyyy}.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
-                y = DrawWrappedText(gfx, $"Điều 3. Giá thuê phòng là: {FormatCurrency(phong?.GiaThue)} VNĐ/tháng (Chưa bao gồm chi phí dịch vụ khác).", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
+                y = DrawWrappedText(gfx, $"Điều 3. Giá thuê phòng là: {FormatCurrency(ResolveGiaThue(contract, phong))} VNĐ/tháng (Chưa bao gồm chi phí dịch vụ khác).", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y = DrawWrappedText(gfx, $"Điều 4. Tiền đặt cọc thuê phòng là: {FormatCurrency(contract.TienCoc)} VNĐ. Khoản tiền cọc này dùng để bảo đảm Bên B thực hiện đầy đủ nghĩa vụ của hợp đồng.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y = DrawWrappedText(gfx, $"Điều 5. Chỉ số điện cũ khi bàn giao: {contract.ChiSoDienCu ?? 0} kWh. Chỉ số nước cũ khi bàn giao: {contract.ChiSoNuocCu ?? 0} m3.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);
                 y = DrawWrappedText(gfx, $"Điều 6. Hai bên cam kết thực hiện nghiêm túc các điều khoản thỏa thuận nêu trên và tuân thủ nội quy phòng trọ.", fontRegular, XBrushes.Black, marginLeft, y, contentWidth, 16);

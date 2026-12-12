@@ -49,6 +49,10 @@ class CoSoCard extends StatelessWidget {
                   _buildTitleRow(),
                   const SizedBox(height: 6),
                   _buildAddressRow(),
+                  if (coSo.moTa != null && coSo.moTa!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    _buildDescriptionRow(coSo.moTa!.trim()),
+                  ],
                   const SizedBox(height: 14),
                   _buildStatsRow(),
                   const SizedBox(height: 14),
@@ -168,6 +172,33 @@ class CoSoCard extends StatelessWidget {
               color: Colors.black.withOpacity(0.58),
               fontSize: 12,
               fontWeight: FontWeight.w600,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDescriptionRow(String moTa) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.notes_rounded,
+          size: 15,
+          color: Colors.black.withValues(alpha: 0.42),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            moTa,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.black.withValues(alpha: 0.65),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
               height: 1.35,
             ),
           ),

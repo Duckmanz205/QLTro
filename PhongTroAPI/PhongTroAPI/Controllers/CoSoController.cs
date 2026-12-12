@@ -71,7 +71,7 @@ namespace PhongTroAPI.Controllers
             {
                 if (cs.MaQuanLy != maQuanLy)
                 {
-                    return Forbid("Bạn không có quyền truy cập cơ sở này.");
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bạn không có quyền truy cập cơ sở này." });
                 }
             }
 
@@ -85,6 +85,8 @@ namespace PhongTroAPI.Controllers
                 .ThenBy(x => x.MaAnh)
                 .Select(x => x.UrlAnh)
                 .FirstOrDefault();
+
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var data = new
             {
@@ -109,8 +111,7 @@ namespace PhongTroAPI.Controllers
                 phongTrong = coSoPhongs.Count(p => p.TrangThai == "Trống"),
                 daThue = coSoPhongs.Count(p => p.TrangThai == "Đang thuê"),
 
-                tienIches = cs.TienIches
-                    .OrderBy(t => t.TenTienIch)
+                tienIches = TienIchResolver.ResolveItems(cs.TienIches, tienIchMap)
                     .Select(t => new
                     {
                         maTienIch = t.MaTienIch,
@@ -124,7 +125,8 @@ namespace PhongTroAPI.Controllers
                     {
                         maPhong = p.MaPhong,
                         soPhong = p.SoPhong,
-                        trangThai = p.TrangThai
+                        trangThai = p.TrangThai,
+                        giaThue = p.GiaThue
                     })
                     .ToList()
             };
@@ -186,6 +188,7 @@ namespace PhongTroAPI.Controllers
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             var coSos = tatCaCoSo.Where(cs => cs.MaQuanLy == maQuanLy).ToList();
             var tatCaPhong = await _phongRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var data = new List<object>();
 
@@ -203,6 +206,8 @@ namespace PhongTroAPI.Controllers
                     maCoSo = cs.MaCoSo,
                     tenCoSo = cs.TenCoSo,
                     diaChi = cs.DiaChi,
+                    loaiHinh = cs.LoaiHinh,
+                    moTa = cs.MoTa,
                     status = string.IsNullOrWhiteSpace(cs.TrangThai) ? "Hoạt động" : cs.TrangThai,
                     tongPhong = phongs.Count,
                     phongTrong = phongs.Count(p => p.TrangThai == "Trống"),
@@ -210,21 +215,42 @@ namespace PhongTroAPI.Controllers
                     baoTri = phongs.Count(p => p.TrangThai == "Bảo trì"),
                     tongDoanhThu = phongs.Where(p => p.TrangThai == "Đang thuê").Sum(p => (decimal?)p.GiaThue) ?? 0,
                     hinhAnhCoSo = hinhAnhChinh,
-                    tienIches = cs.TienIches.OrderBy(t => t.TenTienIch).Select(t => t.TenTienIch).ToList()
+                    tienIches = TienIchResolver.ResolveNames(cs.TienIches, tienIchMap)
                 });
             }
 
             return Ok(data);
         }
 
+        private static IActionResult? ValidateUpsertInput(
+            CoSoUpsertDto model,
+            out string tenCoSo,
+            out string diaChi)
+        {
+            tenCoSo = model.TenCoSo?.Trim() ?? string.Empty;
+            diaChi = model.DiaChi?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrEmpty(tenCoSo))
+                return new BadRequestObjectResult(new { message = "Tên cơ sở không được trống" });
+
+            if (tenCoSo.Length > 255)
+                return new BadRequestObjectResult(new { message = "Tên cơ sở tối đa 255 ký tự" });
+
+            if (string.IsNullOrEmpty(diaChi))
+                return new BadRequestObjectResult(new { message = "Địa chỉ không được trống" });
+
+            if (diaChi.Length > 500)
+                return new BadRequestObjectResult(new { message = "Địa chỉ tối đa 500 ký tự" });
+
+            return null;
+        }
+
         [HttpPost]
         public async Task<IActionResult> Create(CoSoUpsertDto model)
         {
-            if (string.IsNullOrWhiteSpace(model.TenCoSo))
-                return BadRequest("Tên cơ sở không được trống");
-
-            if (string.IsNullOrWhiteSpace(model.DiaChi))
-                return BadRequest("Địa chỉ không được trống");
+            var validationError = ValidateUpsertInput(model, out var tenCoSo, out var diaChi);
+            if (validationError != null)
+                return validationError;
 
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
             if (string.IsNullOrEmpty(maQuanLyClaim) || !int.TryParse(maQuanLyClaim, out int maQuanLy))
@@ -237,8 +263,8 @@ namespace PhongTroAPI.Controllers
             var coSo = new CoSo
             {
                 MaCoSo = maCoSo,
-                TenCoSo = model.TenCoSo.Trim(),
-                DiaChi = model.DiaChi.Trim(),
+                TenCoSo = tenCoSo,
+                DiaChi = diaChi,
                 LoaiHinh = model.LoaiHinh,
                 MoTa = string.IsNullOrWhiteSpace(model.MoTa) ? null : model.MoTa.Trim(),
                 MaQuanLy = maQuanLy,
@@ -266,6 +292,10 @@ namespace PhongTroAPI.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, CoSoUpsertDto model)
         {
+            var validationError = ValidateUpsertInput(model, out var tenCoSo, out var diaChi);
+            if (validationError != null)
+                return validationError;
+
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
             if (string.IsNullOrEmpty(maQuanLyClaim) || !int.TryParse(maQuanLyClaim, out int maQuanLy))
             {
@@ -277,8 +307,8 @@ namespace PhongTroAPI.Controllers
 
             if (coSo.MaQuanLy != maQuanLy) return Forbid();
 
-            coSo.TenCoSo = model.TenCoSo.Trim();
-            coSo.DiaChi = model.DiaChi.Trim();
+            coSo.TenCoSo = tenCoSo;
+            coSo.DiaChi = diaChi;
             coSo.LoaiHinh = model.LoaiHinh;
             coSo.MoTa = string.IsNullOrWhiteSpace(model.MoTa) ? null : model.MoTa.Trim();
             coSo.Latitude = model.Latitude;
@@ -298,6 +328,9 @@ namespace PhongTroAPI.Controllers
             }
 
             await _coSoRepo.UpdateAsync(id, coSo);
+
+            var phongsCuaCoSo = (await _phongRepo.GetAllAsync()).Where(p => p.MaCoSo == id);
+            await _syncService.SyncCoSoPhongsToElasticAsync(coSo, phongsCuaCoSo);
 
             return Ok(new
             {
@@ -355,13 +388,13 @@ namespace PhongTroAPI.Controllers
 
             if (coSo.MaQuanLy != maQuanLy) return Forbid();
 
-            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+            var validation = await ImageUploadValidator.ValidateAsync(file);
+            if (!validation.IsValid) return BadRequest(new { message = validation.ErrorMessage });
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "co_so");
             Directory.CreateDirectory(folder);
 
-            var extension = Path.GetExtension(file.FileName);
-            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var fileName = $"{Guid.NewGuid():N}{validation.Extension}";
             var filePath = Path.Combine(folder, fileName);
 
             using (var stream = new FileStream(filePath, FileMode.Create))

@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using System.Linq;
 using System.Collections.Generic;
 using System;
+using System.Text.RegularExpressions;
 using PhongTroAPI.Repositories.Redis;
 using PhongTroAPI.Services;
 
@@ -20,6 +21,9 @@ namespace PhongTroAPI.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
+        private static readonly Regex UsernameRegex = new(@"^[a-zA-Z0-9_]{3,50}$", RegexOptions.Compiled);
+        private static readonly Regex PhoneRegex = new(@"^0\d{9,10}$", RegexOptions.Compiled);
+
         private readonly IConfiguration _config;
         private readonly TaiKhoanRepository _taiKhoanRepo;
         private readonly KhachThueRepository _khachThueRepo;
@@ -55,8 +59,38 @@ namespace PhongTroAPI.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
+            var tenDangNhap = request.TenDangNhap?.Trim() ?? string.Empty;
+            if (!UsernameRegex.IsMatch(tenDangNhap))
+            {
+                return BadRequest(new
+                {
+                    message = "Tên đăng nhập phải từ 3–50 ký tự và chỉ được chứa chữ cái không dấu, số, dấu gạch dưới (_)"
+                });
+            }
+
+            var hoTen = Regex.Replace(request.HoTen?.Trim() ?? string.Empty, @"\s+", " ");
+            if (string.IsNullOrWhiteSpace(hoTen))
+            {
+                return BadRequest(new { message = "Họ tên là bắt buộc" });
+            }
+
+            var sdt = Regex.Replace(request.SDT ?? string.Empty, @"\s+", string.Empty);
+            if (string.IsNullOrEmpty(sdt))
+            {
+                return BadRequest(new { message = "Số điện thoại là bắt buộc" });
+            }
+            if (!PhoneRegex.IsMatch(sdt))
+            {
+                return BadRequest(new { message = "Số điện thoại phải gồm 10–11 chữ số và bắt đầu bằng số 0" });
+            }
+
+            if (string.IsNullOrWhiteSpace(request.MatKhau) || request.MatKhau.Length < 6)
+            {
+                return BadRequest(new { message = "Mật khẩu phải có ít nhất 6 ký tự" });
+            }
+
             var allTaiKhoans = await _taiKhoanRepo.GetAllAsync();
-            if (allTaiKhoans.Any(t => t.TenDangNhap == request.TenDangNhap.Trim()))
+            if (allTaiKhoans.Any(t => t.TenDangNhap == tenDangNhap))
             {
                 return BadRequest(new { message = "Tên đăng nhập đã được sử dụng" });
             }
@@ -73,8 +107,8 @@ namespace PhongTroAPI.Controllers
                     var newQuanLy = new NguoiQuanLy
                     {
                         MaQuanLy = maQuanLy.Value,
-                        HoTen = request.HoTen.Trim(),
-                        Sdt = string.IsNullOrWhiteSpace(request.SDT) ? null : request.SDT.Trim(),
+                        HoTen = hoTen,
+                        Sdt = sdt,
                         TrangThai = "Đang hoạt động",
                         NgayTao = DateTime.Now
                     };
@@ -86,8 +120,8 @@ namespace PhongTroAPI.Controllers
                     var newKhach = new KhachThue
                     {
                         MaKhach = maKhach.Value,
-                        HoTen = request.HoTen.Trim(),
-                        Sdt = string.IsNullOrWhiteSpace(request.SDT) ? null : request.SDT.Trim()
+                        HoTen = hoTen,
+                        Sdt = sdt
                     };
                     await _khachThueRepo.CreateAsync(newKhach);
                     await _graphService.UpsertKhachThueNodeAsync(newKhach.MaKhach, newKhach.HoTen);
@@ -99,7 +133,7 @@ namespace PhongTroAPI.Controllers
                 var newTaiKhoan = new TaiKhoan
                 {
                     MaTaiKhoan = maTaiKhoan,
-                    TenDangNhap = request.TenDangNhap.Trim(),
+                    TenDangNhap = tenDangNhap,
                     MatKhau = request.MatKhau, // plain text
                     VaiTro = finalizedRole,
                     MaKhach = maKhach,
@@ -110,18 +144,19 @@ namespace PhongTroAPI.Controllers
 
                 await _taiKhoanRepo.CreateAsync(newTaiKhoan);
 
-                var token = GenerateJwtToken(maTaiKhoan, request.TenDangNhap.Trim(),
-                    finalizedRole, maKhach, maQuanLy, request.HoTen.Trim());
+                var expiryDays = GetJwtExpiryDays();
+                var token = GenerateJwtToken(maTaiKhoan, tenDangNhap,
+                    finalizedRole, maKhach, maQuanLy, hoTen, expiryDays);
 
                 // Lưu session vào Redis
-                await _sessionRepo.SaveSessionAsync(token, maTaiKhoan, TimeSpan.FromDays(7));
+                await _sessionRepo.SaveSessionAsync(token, maTaiKhoan, TimeSpan.FromDays(expiryDays));
 
                 return Ok(new AuthResponse
                 {
                     Token = token,
                     MaTaiKhoan = maTaiKhoan,
-                    TenDangNhap = request.TenDangNhap.Trim(),
-                    HoTen = request.HoTen.Trim(),
+                    TenDangNhap = tenDangNhap,
+                    HoTen = hoTen,
                     VaiTro = finalizedRole,
                     MaKhach = maKhach,
                     MaQuanLy = maQuanLy
@@ -173,10 +208,18 @@ namespace PhongTroAPI.Controllers
                 if (quanLy != null) hoTen = quanLy.HoTen;
             }
 
-            var token = GenerateJwtToken(taiKhoan.MaTaiKhoan, taiKhoan.TenDangNhap, taiKhoan.VaiTro, taiKhoan.MaKhach, taiKhoan.MaQuanLy, hoTen);
+            var expiryDays = GetJwtExpiryDays();
+            var token = GenerateJwtToken(
+                taiKhoan.MaTaiKhoan,
+                taiKhoan.TenDangNhap,
+                taiKhoan.VaiTro,
+                taiKhoan.MaKhach,
+                taiKhoan.MaQuanLy,
+                hoTen,
+                expiryDays);
             
             // Lưu Session vào Redis
-            await _sessionRepo.SaveSessionAsync(token, taiKhoan.MaTaiKhoan, TimeSpan.FromDays(7));
+            await _sessionRepo.SaveSessionAsync(token, taiKhoan.MaTaiKhoan, TimeSpan.FromDays(expiryDays));
 
             return Ok(new AuthResponse
             {
@@ -190,16 +233,18 @@ namespace PhongTroAPI.Controllers
             });
         }
 
+        private int GetJwtExpiryDays() =>
+            int.TryParse(_config["JwtSettings:ExpiryDays"], out var d) && d > 0 ? d : 7;
+
         // ─────────────────────────────────────────────
         // Hàm tạo JWT token
         // ─────────────────────────────────────────────
         private string GenerateJwtToken(int maTaiKhoan, string tenDangNhap,
-            string vaiTro, int? maKhach, int? maQuanLy, string hoTen)
+            string vaiTro, int? maKhach, int? maQuanLy, string hoTen, int expiryDays)
         {
             var secretKey = _config["JwtSettings:SecretKey"]!;
             var issuer = _config["JwtSettings:Issuer"]!;
             var audience = _config["JwtSettings:Audience"]!;
-            var expiryDays = int.TryParse(_config["JwtSettings:ExpiryDays"], out var d) ? d : 7;
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -276,6 +321,28 @@ namespace PhongTroAPI.Controllers
             await _taiKhoanRepo.UpdateAsync(taiKhoan.MaTaiKhoan, taiKhoan);
 
             return Ok(new { message = "Đổi mật khẩu thành công." });
+        }
+
+        // ─────────────────────────────────────────────
+        // POST /api/auth/logout
+        // ─────────────────────────────────────────────
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
+            var authHeader = Request.Headers.Authorization.ToString();
+            const string bearerPrefix = "Bearer ";
+            var token = authHeader.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
+                ? authHeader[bearerPrefix.Length..].Trim()
+                : string.Empty;
+
+            if (string.IsNullOrEmpty(token))
+            {
+                return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
+            }
+
+            await _sessionRepo.DeleteSessionAsync(token);
+            return Ok(new { message = "Đăng xuất thành công." });
         }
     }
 }

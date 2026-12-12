@@ -1,3 +1,5 @@
+import '../../shared/tien_ich_parser.dart';
+
 class PhongModel {
   final int maPhong;
   final String soPhong;
@@ -46,9 +48,7 @@ class PhongModel {
       soNguoiToiDa: get('SoNguoiToiDa', 'soNguoiToiDa'),
       moTa: get('MoTa', 'moTa'),
       hinhAnhPhong: get('HinhAnhPhong', 'hinhAnhPhong'),
-      tienIches: ((get('TienIches', 'tienIches') as List?) ?? [])
-          .map((e) => e.toString())
-          .toList(),
+      tienIches: parseTienIchNames(get('TienIches', 'tienIches')),
     );
   }
 

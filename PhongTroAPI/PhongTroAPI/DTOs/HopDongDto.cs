@@ -39,6 +39,7 @@ namespace PhongTroAPI.DTOs
         public string TenCoSo { get; set; } = null!;
         public decimal GiaThue { get; set; }
         public decimal TienCoc { get; set; }
+        public string? GhiChu { get; set; }
         public DateOnly NgayBatDau { get; set; }
         public DateOnly NgayKetThuc { get; set; }
         public string? TrangThai { get; set; }

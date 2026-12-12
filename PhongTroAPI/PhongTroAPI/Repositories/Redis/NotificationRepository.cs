@@ -21,16 +21,21 @@ namespace PhongTroAPI.Repositories.Redis
             _db = context.Database;
         }
 
-        public async Task AddNotificationAsync(int userId, ThongBao thongBao)
+        private static string BuildKey(int userId, string? scope) =>
+            string.IsNullOrWhiteSpace(scope)
+                ? $"notifications:{userId}"
+                : $"notifications:{scope.Trim().ToLowerInvariant()}:{userId}";
+
+        public async Task AddNotificationAsync(int userId, ThongBao thongBao, string? scope = null)
         {
             var json = JsonSerializer.Serialize(thongBao, _jsonOptions);
-            await _db.ListLeftPushAsync($"notifications:{userId}", json);
+            await _db.ListLeftPushAsync(BuildKey(userId, scope), json);
             // Optionally set expiry or cap size
         }
 
-        public async Task<List<ThongBao>> GetNotificationsAsync(int userId)
+        public async Task<List<ThongBao>> GetNotificationsAsync(int userId, string? scope = null)
         {
-            var items = await _db.ListRangeAsync($"notifications:{userId}");
+            var items = await _db.ListRangeAsync(BuildKey(userId, scope));
             var list = new List<ThongBao>();
             foreach (var item in items)
             {

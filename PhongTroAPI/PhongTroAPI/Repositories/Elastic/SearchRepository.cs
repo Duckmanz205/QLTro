@@ -1,6 +1,7 @@
 using Nest;
 using PhongTroAPI.DataAccess;
 using PhongTroAPI.Entities.Search;
+using PhongTroAPI.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,14 +71,58 @@ namespace PhongTroAPI.Repositories.Elastic
                 .Query(q => q
                     .Bool(b => b
                         .Must(m =>
-                            string.IsNullOrWhiteSpace(keyword)
-                                ? m.MatchAll()
-                                : m.MultiMatch(mm => mm
-                                    .Fields(f => f.Field(p => p.TenPhong, 2.0).Field(p => p.MoTa))
-                                    .Query(keyword.Trim())
-                                    .Fuzziness(Fuzziness.Auto)
+                        {
+                            if (string.IsNullOrWhiteSpace(keyword))
+                            {
+                                return m.MatchAll();
+                            }
+
+                            var trimmed = keyword.Trim();
+                            var asciiKeyword = VietnameseTextHelper.NormalizeForSearch(trimmed);
+
+                            return m.Bool(kb => kb
+                                .MinimumShouldMatch(1)
+                                .Should(
+                                    sh => sh.MultiMatch(mm => mm
+                                        .Fields(f => f
+                                            .Field(p => p.TenPhong, 3.0)
+                                            .Field(p => p.TenCoSo, 2.5)
+                                            .Field(p => p.TenTienIches, 1.5)
+                                            .Field(p => p.DiaChi, 1.5)
+                                            .Field(p => p.MoTa, 1.0))
+                                        .Query(trimmed)
+                                        .Operator(Operator.And)
+                                        .Fuzziness(Fuzziness.Auto)
+                                    ),
+                                    sh => string.IsNullOrEmpty(asciiKeyword)
+                                        ? null
+                                        : sh.MultiMatch(mm => mm
+                                            .Fields(f => f
+                                                .Field(p => p.TenPhongKhongDau, 3.0)
+                                                .Field(p => p.TenCoSoKhongDau, 2.5)
+                                                .Field(p => p.TenTienIchesKhongDau, 1.5)
+                                                .Field(p => p.DiaChiKhongDau, 1.5)
+                                                .Field(p => p.MoTaKhongDau, 1.0))
+                                            .Query(asciiKeyword)
+                                            .Operator(Operator.And)
+                                            .Fuzziness(Fuzziness.Auto)
+                                        ),
+                                    sh => string.IsNullOrEmpty(asciiKeyword)
+                                        ? null
+                                        : sh.MultiMatch(mm => mm
+                                            .Fields(f => f
+                                                .Field(p => p.TenPhongKhongDau, 3.0)
+                                                .Field(p => p.TenCoSoKhongDau, 2.5)
+                                                .Field(p => p.TenTienIchesKhongDau, 1.5)
+                                                .Field(p => p.DiaChiKhongDau, 1.5)
+                                                .Field(p => p.MoTaKhongDau, 1.0))
+                                            .Query(asciiKeyword)
+                                            .Type(TextQueryType.CrossFields)
+                                            .Operator(Operator.And)
+                                        )
                                 )
-                        )
+                            );
+                        })
                         .Filter(f =>
                         {
                             var filters = new List<QueryContainer>();
