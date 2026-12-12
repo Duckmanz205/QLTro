@@ -41,6 +41,8 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
     final contentController = TextEditingController();
     String targetType = 'Cá nhân';
     int? selectedMaKhach;
+    final khachFuture = ThongBaoService().getDanhSachKhach();
+    Future<List<CoSo>>? coSoFuture;
 
     showDialog(
       context: context,
@@ -93,7 +95,7 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
                     const SizedBox(height: 12),
                     if (targetType == 'Cá nhân') ...[
                       FutureBuilder<List<Map<String, dynamic>>>(
-                        future: ThongBaoService().getDanhSachKhach(),
+                        future: khachFuture,
                         builder: (context, snapshot) {
                           if (snapshot.connectionState == ConnectionState.waiting) {
                             return const Center(child: Padding(
@@ -103,19 +105,38 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
                           } else if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
                             return const Text('Không tải được danh sách khách thuê.', style: TextStyle(color: Colors.red));
                           }
-                          final List<Map<String, dynamic>> khachList = snapshot.data!;
-                          
-                          // Mặc định chọn người đầu tiên
-                          if (selectedMaKhach == null || !khachList.any((k) => k['maKhach'] == selectedMaKhach)) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              setState(() {
-                                selectedMaKhach = khachList.first['maKhach'];
-                              });
-                            });
+
+                          // Khử trùng theo maKhach và gộp số phòng nếu 1 khách có nhiều hợp đồng
+                          final Map<int, Map<String, dynamic>> uniqueKhachMap = {};
+                          for (final item in snapshot.data!) {
+                            final maKhach = item['maKhach'];
+                            if (maKhach is! int) continue;
+                            final soPhong = (item['soPhong'] ?? '').toString().trim();
+                            if (!uniqueKhachMap.containsKey(maKhach)) {
+                              uniqueKhachMap[maKhach] = {
+                                ...item,
+                                'soPhong': soPhong,
+                              };
+                            } else if (soPhong.isNotEmpty) {
+                              final existing = uniqueKhachMap[maKhach]!['soPhong'].toString();
+                              final rooms = existing.isEmpty ? <String>[] : existing.split(', ');
+                              if (!rooms.contains(soPhong)) {
+                                uniqueKhachMap[maKhach]!['soPhong'] = [...rooms, soPhong].join(', ');
+                              }
+                            }
+                          }
+                          final khachList = uniqueKhachMap.values.toList();
+                          if (khachList.isEmpty) {
+                            return const Text('Không tải được danh sách khách thuê.', style: TextStyle(color: Colors.red));
                           }
 
+                          final int validMaKhach = khachList.any((k) => k['maKhach'] == selectedMaKhach)
+                              ? selectedMaKhach!
+                              : khachList.first['maKhach'] as int;
+                          selectedMaKhach = validMaKhach;
+
                           return DropdownButtonFormField<int>(
-                            value: selectedMaKhach ?? khachList.first['maKhach'],
+                            value: validMaKhach,
                             isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Chọn Khách / Phòng', 
@@ -124,7 +145,7 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
                             ),
                             items: khachList.map((khach) {
                               return DropdownMenuItem<int>(
-                                value: khach['maKhach'],
+                                value: khach['maKhach'] as int,
                                 child: Text('${khach['hoTen']} - P.${khach['soPhong']}'),
                               );
                             }).toList(),
@@ -136,7 +157,7 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
                       ),
                     ] else ...[
                       FutureBuilder<List<CoSo>>(
-                        future: CoSoService().getAllCoSo(),
+                        future: coSoFuture ??= CoSoService().getAllCoSo(),
                         builder: (context, snapshot) {
                           if (snapshot.connectionState == ConnectionState.waiting) {
                             return const Center(child: Padding(
@@ -146,18 +167,15 @@ class _AD_ThongBaoState extends State<AD_ThongBao> {
                           } else if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
                             return const Text('Không tải được danh sách cơ sở.', style: TextStyle(color: Colors.red));
                           }
-                          final coSoList = snapshot.data!;
-                          
-                          if (selectedMaCoSo == null || !coSoList.any((c) => c.maCoSo == selectedMaCoSo)) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              setState(() {
-                                selectedMaCoSo = coSoList.first.maCoSo;
-                              });
-                            });
-                          }
+                          final coSoList = {for (final cs in snapshot.data!) cs.maCoSo: cs}.values.toList();
+
+                          final int validMaCoSo = coSoList.any((c) => c.maCoSo == selectedMaCoSo)
+                              ? selectedMaCoSo!
+                              : coSoList.first.maCoSo;
+                          selectedMaCoSo = validMaCoSo;
 
                           return DropdownButtonFormField<int>(
-                            value: selectedMaCoSo ?? coSoList.first.maCoSo,
+                            value: validMaCoSo,
                             isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'Chọn cơ sở', 

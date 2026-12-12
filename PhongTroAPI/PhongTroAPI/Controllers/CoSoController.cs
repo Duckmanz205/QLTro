@@ -490,9 +490,10 @@ namespace PhongTroAPI.Controllers
             {
                 try
                 {
-                    var uri = new Uri(imageUrl);
-                    var relativePath = uri.AbsolutePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-                    var actualPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "co_so", Path.GetFileName(relativePath));
+                    var fileName = Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri)
+                        ? Path.GetFileName(uri.AbsolutePath)
+                        : Path.GetFileName(imageUrl);
+                    var actualPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "co_so", fileName);
 
                     if (System.IO.File.Exists(actualPath))
                     {

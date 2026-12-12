@@ -457,7 +457,7 @@ db.CoSo.insertMany([
   { "_id": NumberInt(1), "TenCoSo": "KTX Sinh Viên A", "DiaChi": "Quận 1", "MoTa": "quy tac", "LoaiHinh": "KTX", "MaQuanLy": NumberInt(1), "Latitude": 10.759842459095909, "Longitude": 106.69904139371432, "DanhGia": 4.5, "TrangThai": "Hoạt động", "NgayTao": ISODate("2026-05-05T15:11:41.920Z"), "DonGiaDien": NumberDecimal("3500.0"), "DonGiaNuoc": NumberDecimal("20000.0"), "HinhAnhCoSos": [
     { "MaAnh": NumberInt(1), "Url": "assets/images/co_so/co_so_1.jpg", "MoTa": "Ảnh cơ sở KTX Sinh Viên A #1", "IsMain": false },
     { "MaAnh": NumberInt(2), "Url": "assets/images/co_so/co_so_1_2.jpg", "MoTa": "Ảnh cơ sở KTX Sinh Viên A #2", "IsMain": false },
-    { "MaAnh": NumberInt(12), "Url": "http://localhost:5137/uploads/co_so/f99e54465dae432aa258153d0d288143.jpg", "MoTa": "Ảnh cơ sở KTX Sinh Viên A #3", "IsMain": false },
+    { "MaAnh": NumberInt(12), "Url": "/uploads/co_so/f99e54465dae432aa258153d0d288143.jpg", "MoTa": "Ảnh cơ sở KTX Sinh Viên A #3", "IsMain": false },
     { "MaAnh": NumberInt(13), "Url": "https://rqrsmfmcnbptpuftbdiv.supabase.co/storage/v1/object/public/trosmart-images/coso_1_1780540798074.jpg", "MoTa": "Ảnh cơ sở KTX Sinh Viên A #4", "IsMain": true }
   ], "TienIches": [
     { "MaTienIch": NumberInt(1), "TenTienIch": "Wifi" },
@@ -469,9 +469,9 @@ db.CoSo.insertMany([
   { "_id": NumberInt(2), "TenCoSo": "Nhà trọ Trung Tâm B", "DiaChi": "Quận 3", "MoTa": "Cơ sở sạch sẽ, an ninh 24/7", "LoaiHinh": "Nhà trọ", "MaQuanLy": NumberInt(1), "Latitude": 10.7868, "Longitude": 106.6822, "DanhGia": 4.2, "TrangThai": "Hoạt động", "NgayTao": ISODate("2026-05-05T15:11:41.920Z"), "DonGiaDien": NumberDecimal("3500.0"), "DonGiaNuoc": NumberDecimal("20000.0"), "HinhAnhCoSos": [
     { "MaAnh": NumberInt(3), "Url": "assets/images/co_so/co_so_2.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #1", "IsMain": false },
     { "MaAnh": NumberInt(4), "Url": "assets/images/co_so/co_so_2_2.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #2", "IsMain": false },
-    { "MaAnh": NumberInt(7), "Url": "http://localhost:5137/uploads/co_so/aa886217b8bd47fa9aed71ed772bc24e.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #3", "IsMain": false },
-    { "MaAnh": NumberInt(8), "Url": "http://localhost:5137/uploads/co_so/d78ec6aba78b455dbafa1a5fa292c004.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #4", "IsMain": false },
-    { "MaAnh": NumberInt(9), "Url": "http://localhost:5137/uploads/co_so/e35e1dfd2cf9408eb7ea0527a2ebf037.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #5", "IsMain": true }
+    { "MaAnh": NumberInt(7), "Url": "/uploads/co_so/aa886217b8bd47fa9aed71ed772bc24e.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #3", "IsMain": false },
+    { "MaAnh": NumberInt(8), "Url": "/uploads/co_so/d78ec6aba78b455dbafa1a5fa292c004.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #4", "IsMain": false },
+    { "MaAnh": NumberInt(9), "Url": "/uploads/co_so/e35e1dfd2cf9408eb7ea0527a2ebf037.jpg", "MoTa": "Ảnh cơ sở Nhà trọ Trung Tâm B #5", "IsMain": true }
   ], "TienIches": [
     { "MaTienIch": NumberInt(1), "TenTienIch": "Wifi" },
     { "MaTienIch": NumberInt(3), "TenTienIch": "Chỗ để xe" },
@@ -490,7 +490,7 @@ db.CoSo.insertMany([
     { "MaTienIch": NumberInt(10), "TenTienIch": "Bảo vệ" }
   ] },
   { "_id": NumberInt(5), "TenCoSo": "Nhà trọ Bến Thành D", "DiaChi": "111 Nguyễn Thái Bình, Quận 1", "MoTa": "Nhà trọ tiện nghi ngay trung tâm Quận 1, gần chợ Bến Thành", "LoaiHinh": "Nhà trọ", "MaQuanLy": NumberInt(2), "Latitude": 10.775654529488586, "Longitude": 106.70153376752974, "DanhGia": 4.5, "TrangThai": "Hoạt động", "NgayTao": ISODate("2026-05-07T14:10:36.947Z"), "DonGiaDien": NumberDecimal("3500.0"), "DonGiaNuoc": NumberDecimal("20000.0"), "HinhAnhCoSos": [
-    { "MaAnh": NumberInt(11), "Url": "http://localhost:5137/uploads/co_so/cbb6293dfa3f4acd974cbeff04c8bc3c.jpg", "MoTa": "Ảnh cơ sở t1 #1", "IsMain": true }
+    { "MaAnh": NumberInt(11), "Url": "/uploads/co_so/cbb6293dfa3f4acd974cbeff04c8bc3c.jpg", "MoTa": "Ảnh cơ sở t1 #1", "IsMain": true }
   ], "TienIches": [
     { "MaTienIch": NumberInt(2), "TenTienIch": "Máy lạnh" },
     { "MaTienIch": NumberInt(11), "TenTienIch": "Gym" }
@@ -498,7 +498,7 @@ db.CoSo.insertMany([
 ]);
 db.Phong.insertMany([
   { "_id": NumberInt(1), "MaCoSo": NumberInt(1), "SoPhong": "A101", "Tang": NumberInt(1), "DienTich": 20.0, "GiaThue": NumberDecimal("2000000.0"), "SoNguoiToiDa": NumberInt(2), "TrangThai": "Trống", "MoTa": "Phòng sạch sẽ, trang bị máy lạnh inverter, tủ lạnh, chỗ để xe an toàn gần trung tâm.", "NgayTao": ISODate("2026-05-05T15:11:41.920Z"), "HinhAnhPhongs": [
-    { "MaAnh": NumberInt(30), "Url": "http://localhost:5137/uploads/phong/scaled_co_so_2_2_1_e38412914930425289b3ebe2ee5902e8.jpg", "MoTa": "Hình ảnh phòng A101", "IsMain": false }
+    { "MaAnh": NumberInt(30), "Url": "/uploads/phong/scaled_co_so_2_2_1_e38412914930425289b3ebe2ee5902e8.jpg", "MoTa": "Hình ảnh phòng A101", "IsMain": false }
   ], "TienIches": [
     { "MaTienIch": NumberInt(1), "TenTienIch": "Wifi" },
     { "MaTienIch": NumberInt(2), "TenTienIch": "Máy lạnh" },
@@ -565,7 +565,7 @@ db.Phong.insertMany([
     { "MaTienIch": NumberInt(8), "TenTienIch": "Ban công" }
   ] },
   { "_id": NumberInt(10), "MaCoSo": NumberInt(1), "SoPhong": "A110", "Tang": NumberInt(4), "DienTich": 45.0, "GiaThue": NumberDecimal("4500000.0"), "SoNguoiToiDa": NumberInt(5), "TrangThai": "Trống", "MoTa": "Phòng thoáng mát có máy lạnh, wifi tốc độ cao, ban công rộng và nội thất cơ bản.", "NgayTao": ISODate("2026-05-05T15:11:41.920Z"), "HinhAnhPhongs": [
-    { "MaAnh": NumberInt(31), "Url": "http://localhost:5137/uploads/phong/scaled_co_so_2_2_1_07ebe15911cf411dabcd96a1407a53e9.jpg", "MoTa": "Hình ảnh phòng A110", "IsMain": false }
+    { "MaAnh": NumberInt(31), "Url": "/uploads/phong/scaled_co_so_2_2_1_07ebe15911cf411dabcd96a1407a53e9.jpg", "MoTa": "Hình ảnh phòng A110", "IsMain": false }
   ], "TienIches": [
     { "MaTienIch": NumberInt(1), "TenTienIch": "Wifi" },
     { "MaTienIch": NumberInt(3), "TenTienIch": "Chỗ để xe" },

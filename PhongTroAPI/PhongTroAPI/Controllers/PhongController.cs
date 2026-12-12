@@ -356,7 +356,7 @@ namespace PhongTroAPI.Controllers
 
             // Sync to Elasticsearch & Neo4j
             await _syncService.SyncPhongToElasticAsync(phong, coSo);
-            await _graphService.UpsertPhongNodeAsync(phong.MaPhong, phong.GiaThue, phong.DienTich);
+            await _graphService.UpsertPhongNodeAsync(phong.MaPhong, phong.GiaThue, phong.DienTich, phong.SoPhong);
 
             return Ok(new
             {
@@ -429,7 +429,7 @@ namespace PhongTroAPI.Controllers
 
             // Sync update to Elasticsearch & Neo4j
             await _syncService.SyncPhongToElasticAsync(phong, targetCoSo);
-            await _graphService.UpsertPhongNodeAsync(phong.MaPhong, phong.GiaThue, phong.DienTich);
+            await _graphService.UpsertPhongNodeAsync(phong.MaPhong, phong.GiaThue, phong.DienTich, phong.SoPhong);
 
             return Ok(new
             {

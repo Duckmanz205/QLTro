@@ -1,6 +1,7 @@
 using PhongTroAPI.DataAccess;
 using StackExchange.Redis;
 using System;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -9,6 +10,10 @@ namespace PhongTroAPI.Repositories.Redis
     public class CacheRepository
     {
         private readonly IDatabase _db;
+        private static readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
 
         public CacheRepository(RedisDbContext context)
         {
@@ -17,7 +22,7 @@ namespace PhongTroAPI.Repositories.Redis
 
         public async Task SetCacheAsync<T>(string key, T data, TimeSpan expiry)
         {
-            var json = JsonSerializer.Serialize(data);
+            var json = JsonSerializer.Serialize(data, _jsonOptions);
             await _db.StringSetAsync(key, json, expiry);
         }
 

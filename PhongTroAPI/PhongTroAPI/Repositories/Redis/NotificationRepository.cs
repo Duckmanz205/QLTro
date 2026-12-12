@@ -2,6 +2,7 @@ using PhongTroAPI.DataAccess;
 using StackExchange.Redis;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using PhongTroAPI.Entities;
 
@@ -10,6 +11,10 @@ namespace PhongTroAPI.Repositories.Redis
     public class NotificationRepository
     {
         private readonly IDatabase _db;
+        private static readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
 
         public NotificationRepository(RedisDbContext context)
         {
@@ -18,7 +23,7 @@ namespace PhongTroAPI.Repositories.Redis
 
         public async Task AddNotificationAsync(int userId, ThongBao thongBao)
         {
-            var json = JsonSerializer.Serialize(thongBao);
+            var json = JsonSerializer.Serialize(thongBao, _jsonOptions);
             await _db.ListLeftPushAsync($"notifications:{userId}", json);
             // Optionally set expiry or cap size
         }

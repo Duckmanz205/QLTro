@@ -5,7 +5,7 @@ services:
     image: mongo:6.0
     container_name: mongodb
     ports:
-      - "27017:27017"
+      - "${MONGO_PORT:-27017}:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: adminpassword
@@ -17,8 +17,8 @@ services:
     image: neo4j:5.12.0
     container_name: neo4j
     ports:
-      - "7474:7474" # HTTP
-      - "7687:7687" # Bolt
+      - "${NEO4J_HTTP_PORT:-7474}:7474" # HTTP
+      - "${NEO4J_BOLT_PORT:-7687}:7687" # Bolt
     environment:
       NEO4J_AUTH: neo4j/adminpassword
     volumes:
@@ -29,7 +29,7 @@ services:
     image: redis:7.2
     container_name: redis
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     restart: unless-stopped
@@ -42,7 +42,7 @@ services:
       - xpack.security.enabled=false
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
     ports:
-      - "9200:9200"
+      - "${ELASTIC_PORT:-9200}:9200"
     volumes:
       - es_data:/usr/share/elasticsearch/data
     restart: unless-stopped
