@@ -191,24 +191,71 @@ class AppTheme {
       );
 
   // ── Theme Data ──
+  static const Color adminPurple = Color(0xFF7430A3);
+  static const Color chipSelectedBg = Color(0xFFEBDCF6);
+  static const Color chipBorder = Color(0xFFE2DCEB);
+
   static ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
+    scaffoldBackgroundColor: bgLight,
+    cardColor: bgWhite,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: primaryPurple,
-      surface: const Color(0xFFF8F9FA),
+      seedColor: deepPurple,
+      primary: deepPurple,
+      onPrimary: Colors.white,
+      secondary: accentTeal,
+      onSecondary: textPrimary,
+      surface: bgWhite,
+      onSurface: textPrimary,
     ),
-    textTheme: GoogleFonts.interTextTheme(),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: bgWhite,
+      foregroundColor: textPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+    ),
+    cardTheme: const CardThemeData(
+      color: bgWhite,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: bgWhite,
+      surfaceTintColor: Colors.transparent,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: bgWhite,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: bgWhite,
+      surfaceTintColor: Colors.transparent,
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: bgWhite,
+      selectedColor: chipSelectedBg,
+      checkmarkColor: adminPurple,
+      surfaceTintColor: Colors.transparent,
+      side: const BorderSide(color: chipBorder),
+      labelStyle: const TextStyle(
+        color: Color(0xFF191622),
+        fontWeight: FontWeight.w700,
+        fontSize: 12.5,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        color: adminPurple,
+        fontWeight: FontWeight.w700,
+        fontSize: 12.5,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+    ),
+    textTheme: GoogleFonts.interTextTheme().apply(
+      bodyColor: textPrimary,
+      displayColor: textPrimary,
+    ),
   );
 
-  static ThemeData darkTheme = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    colorScheme: ColorScheme.fromSeed(
-      brightness: Brightness.dark,
-      seedColor: primaryPurple,
-      surface: const Color(0xFF2D3748),
-    ),
-    textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
-  );
+  static ThemeData darkTheme = lightTheme;
 }

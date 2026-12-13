@@ -22,19 +22,22 @@ namespace PhongTroAPI.Controllers
         private readonly PhongRepository _phongRepo;
         private readonly CoSoRepository _coSoRepo;
         private readonly NguoiQuanLyRepository _quanLyRepo;
+        private readonly TienIchRepository _tienIchRepo;
 
         public SearchController(
             SearchRepository searchRepo,
             GraphService graphService,
             PhongRepository phongRepo,
             CoSoRepository coSoRepo,
-            NguoiQuanLyRepository quanLyRepo)
+            NguoiQuanLyRepository quanLyRepo,
+            TienIchRepository tienIchRepo)
         {
             _searchRepo = searchRepo;
             _graphService = graphService;
             _phongRepo = phongRepo;
             _coSoRepo = coSoRepo;
             _quanLyRepo = quanLyRepo;
+            _tienIchRepo = tienIchRepo;
         }
 
         [HttpGet("phong")]
@@ -172,6 +175,7 @@ namespace PhongTroAPI.Controllers
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             var tatCaQuanLy = await _quanLyRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var phongMap = tatCaPhong.ToDictionary(p => p.MaPhong);
             var coSoMap = tatCaCoSo.ToDictionary(c => c.MaCoSo);
@@ -187,7 +191,7 @@ namespace PhongTroAPI.Controllers
                 }
 
                 coSoMap.TryGetValue(p.MaCoSo, out var cs);
-                result.Add(MapPhongToViewDto(p, cs, quanLyMap));
+                result.Add(MapPhongToViewDto(p, cs, quanLyMap, tienIchMap));
             }
 
             return result;
@@ -202,6 +206,7 @@ namespace PhongTroAPI.Controllers
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             var tatCaQuanLy = await _quanLyRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var coSoMap = tatCaCoSo.ToDictionary(c => c.MaCoSo);
             var quanLyMap = tatCaQuanLy.ToDictionary(q => q.MaQuanLy);
@@ -220,7 +225,7 @@ namespace PhongTroAPI.Controllers
                 coSoMap.TryGetValue(p.MaCoSo, out var cs);
                 if (!string.IsNullOrEmpty(normalizedKeyword))
                 {
-                    var tienIchText = string.Join(" ", p.TienIches.Select(t => t.TenTienIch ?? ""));
+                    var tienIchText = string.Join(" ", TienIchResolver.ResolveNames(p.TienIches, tienIchMap));
                     var haystack = NormalizeText($"{p.SoPhong} {p.MoTa} {cs?.TenCoSo} {cs?.DiaChi} {tienIchText}");
                     if (!haystack.Contains(normalizedKeyword, StringComparison.Ordinal))
                     {
@@ -228,7 +233,7 @@ namespace PhongTroAPI.Controllers
                     }
                 }
 
-                result.Add(MapPhongToViewDto(p, cs, quanLyMap));
+                result.Add(MapPhongToViewDto(p, cs, quanLyMap, tienIchMap));
             }
 
             return result;
@@ -239,6 +244,7 @@ namespace PhongTroAPI.Controllers
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
             var tatCaQuanLy = await _quanLyRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var coSoMap = tatCaCoSo.ToDictionary(c => c.MaCoSo);
             var quanLyMap = tatCaQuanLy.ToDictionary(q => q.MaQuanLy);
@@ -250,12 +256,16 @@ namespace PhongTroAPI.Controllers
                 .Select(p =>
                 {
                     coSoMap.TryGetValue(p.MaCoSo, out var cs);
-                    return MapPhongToViewDto(p, cs, quanLyMap);
+                    return MapPhongToViewDto(p, cs, quanLyMap, tienIchMap);
                 })
                 .ToList();
         }
 
-        private static object MapPhongToViewDto(Phong p, CoSo? cs, Dictionary<int, NguoiQuanLy> quanLyMap)
+        private static object MapPhongToViewDto(
+            Phong p,
+            CoSo? cs,
+            Dictionary<int, NguoiQuanLy> quanLyMap,
+            IReadOnlyDictionary<int, string> tienIchMap)
         {
             var maQuanLy = cs?.MaQuanLy ?? 1;
             var tenQuanLy = cs?.MaQuanLy != null && quanLyMap.TryGetValue(cs.MaQuanLy.Value, out var ql)
@@ -279,10 +289,7 @@ namespace PhongTroAPI.Controllers
                 TenNguoiQuanLy = tenQuanLy,
                 HinhAnhPhong = p.HinhAnhPhongs?.FirstOrDefault()?.Url,
                 HinhAnhCoSo = cs?.HinhAnhCoSos?.FirstOrDefault()?.Url,
-                TienIches = p.TienIches
-                    .Where(t => !string.IsNullOrWhiteSpace(t.TenTienIch))
-                    .Select(t => t.TenTienIch!)
-                    .ToList(),
+                TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap),
                 Latitude = cs?.Latitude,
                 Longitude = cs?.Longitude
             };

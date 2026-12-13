@@ -14,6 +14,7 @@ import '../../views/admin/AD_Chat.dart';
 import '../../views/admin/AD_ThongBao.dart';
 import '../../views/admin/settings_screen.dart';
 
+import '../../logic/auth/auth_service.dart';
 import '../../views/auth/login_screen.dart';
 
 class AdminDrawer extends StatelessWidget {
@@ -338,7 +339,9 @@ class AdminDrawer extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 InkWell(
-                  onTap: () {
+                  onTap: () async {
+                    await AuthService().logout();
+                    if (!context.mounted) return;
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(

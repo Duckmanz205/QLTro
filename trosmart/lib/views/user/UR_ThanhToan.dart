@@ -151,8 +151,9 @@ class PaymentDetailsScreen extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor.withOpacity(0.5),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFE5E7EB)),
                       ),
                       child: const Center(
                         child: Text(

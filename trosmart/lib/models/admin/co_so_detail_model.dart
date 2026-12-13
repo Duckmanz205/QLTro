@@ -1,3 +1,5 @@
+import '../../shared/tien_ich_parser.dart';
+
 class CoSoDetailModel {
   final int maCoSo;
   final String tenCoSo;
@@ -61,7 +63,8 @@ class CoSoDetailModel {
       phongTrong: get('phongTrong', 'PhongTrong') ?? 0,
       daThue: get('daThue', 'DaThue') ?? 0,
       tienIches: ((get('tienIches', 'TienIches') as List?) ?? [])
-          .map((e) => TienIchMiniModel.fromJson(e))
+          .map(TienIchMiniModel.tryFromDynamic)
+          .whereType<TienIchMiniModel>()
           .toList(),
       phongs: ((get('phongs', 'Phongs') as List?) ?? [])
           .map((e) => PhongMiniModel.fromJson(e))
@@ -80,9 +83,27 @@ class TienIchMiniModel {
   });
 
   factory TienIchMiniModel.fromJson(Map<String, dynamic> json) {
+    final parsed = parseTienIchNames([json]);
+    final rawId = json['maTienIch'] ?? json['MaTienIch'] ?? 0;
     return TienIchMiniModel(
-      maTienIch: json['maTienIch'] ?? json['MaTienIch'] ?? 0,
-      tenTienIch: json['tenTienIch'] ?? json['TenTienIch'] ?? '',
+      maTienIch: rawId is int ? rawId : int.tryParse(rawId.toString()) ?? 0,
+      tenTienIch: parsed.isNotEmpty ? parsed.first : '',
+    );
+  }
+
+  static TienIchMiniModel? tryFromDynamic(dynamic raw) {
+    final parsed = parseTienIchNames([raw]);
+    if (parsed.isEmpty) return null;
+
+    int maTienIch = 0;
+    if (raw is Map) {
+      final rawId = raw['maTienIch'] ?? raw['MaTienIch'] ?? 0;
+      maTienIch = rawId is int ? rawId : int.tryParse(rawId.toString()) ?? 0;
+    }
+
+    return TienIchMiniModel(
+      maTienIch: maTienIch,
+      tenTienIch: parsed.first,
     );
   }
 }
@@ -91,11 +112,13 @@ class PhongMiniModel {
   final int maPhong;
   final String soPhong;
   final String trangThai;
+  final num giaThue;
 
   PhongMiniModel({
     required this.maPhong,
     required this.soPhong,
     required this.trangThai,
+    this.giaThue = 0,
   });
 
   factory PhongMiniModel.fromJson(Map<String, dynamic> json) {
@@ -103,10 +126,19 @@ class PhongMiniModel {
       maPhong: json['maPhong'] ?? json['MaPhong'] ?? 0,
       soPhong: json['soPhong'] ?? json['SoPhong'] ?? '',
       trangThai: json['trangThai'] ?? json['TrangThai'] ?? '',
+      giaThue: (json['giaThue'] ?? json['GiaThue'] ?? 0) as num,
     );
   }
 
   bool get trong => trangThai.trim().toLowerCase() == 'trống';
   bool get coNguoi => trangThai.trim().toLowerCase() == 'đang thuê';
   bool get baoTri => trangThai.trim().toLowerCase() == 'bảo trì';
+
+  String get statusLabel {
+    if (trong) return 'Trống';
+    if (baoTri) return 'Bảo trì';
+    if (coNguoi) return 'Đang thuê';
+    final clean = trangThai.trim();
+    return clean.isNotEmpty ? clean : 'Không rõ';
+  }
 }

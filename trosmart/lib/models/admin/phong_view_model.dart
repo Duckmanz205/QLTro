@@ -1,3 +1,5 @@
+import '../../shared/tien_ich_parser.dart';
+
 class PhongViewModel {
   final int maPhong;
   final int maCoSo;
@@ -84,17 +86,7 @@ class PhongViewModel {
   }
 
   static List<String> _toStringList(dynamic value) {
-    if (value == null) return [];
-
-    if (value is List) {
-      return value
-          .where((e) => e != null)
-          .map((e) => e.toString())
-          .where((e) => e.trim().isNotEmpty)
-          .toList();
-    }
-
-    return [];
+    return parseTienIchNames(value);
   }
 
   bool get isTrong {
@@ -110,9 +102,22 @@ class PhongViewModel {
   }
 
   String get giaThueText {
-    final million = giaThue / 1000000;
-    final text = million.toStringAsFixed(1).replaceAll('.0', '');
-    return '${text}tr';
+    final amount = giaThue.round();
+    final isNegative = amount < 0;
+    final digits = amount.abs().toString();
+    final buffer = StringBuffer();
+
+    for (int i = 0; i < digits.length; i++) {
+      final reverseIndex = digits.length - i;
+      buffer.write(digits[i]);
+      if (reverseIndex > 1 && reverseIndex % 3 == 1) {
+        buffer.write('.');
+      }
+    }
+
+    final prefix = isNegative ? '-' : '';
+    final formatted = buffer.toString();
+    return '$prefix$formatted\u0111';
   }
 
   String get dienTichText {

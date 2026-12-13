@@ -216,7 +216,7 @@ class _AdAddLichState extends State<AdAddLich> {
 
       final token = await AuthService().getToken();
       final response = await http.post(
-        Uri.parse('${ApiConstants.baseUrl}/LichHen/dat-lich'),
+        Uri.parse('${ApiConstants.baseUrl}/LichHen/admin-create'),
         headers: {
           'Content-Type': 'application/json',
           if (token != null) 'Authorization': 'Bearer $token',

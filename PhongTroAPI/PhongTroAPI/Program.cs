@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PhongTroAPI.Entities;
 using System.Text;
@@ -27,7 +28,37 @@ builder.Services.AddSingleton<PhongTroAPI.DataAccess.RedisDbContext>();
 builder.Services.AddSingleton<PhongTroAPI.DataAccess.ElasticDbContext>();
 
 //  CONFIG CONTROLLERS: Tối ưu hóa cấu hình JSON chống mất trường MaKhach
-builder.Services.AddControllers().AddJsonOptions(options =>
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(e => e.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    kvp => kvp.Key,
+                    kvp => kvp.Value!.Errors
+                        .Select(err => string.IsNullOrWhiteSpace(err.ErrorMessage)
+                            ? "Dữ liệu không hợp lệ"
+                            : err.ErrorMessage)
+                        .ToArray()
+                );
+
+            var firstMessage = errors.Values
+                .SelectMany(v => v)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                ?? "Dữ liệu đầu vào không hợp lệ";
+
+            return new BadRequestObjectResult(new
+            {
+                title = "One or more validation errors occurred.",
+                status = 400,
+                message = firstMessage,
+                errors
+            });
+        };
+    })
+    .AddJsonOptions(options =>
 {
     // 1. Chống vòng lặp vô hạn khi Include các bảng liên kết quan hệ
     options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
@@ -70,6 +101,7 @@ builder.Services.AddScoped<PhongTroAPI.Repositories.Elastic.SearchRepository>();
 builder.Services.AddScoped<HopDongService>();
 builder.Services.AddScoped<OGhepService>();
 builder.Services.AddScoped<LichHenService>();
+builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<SyncService>();
 builder.Services.AddScoped<GraphService>();
 builder.Services.AddScoped<PhongTroAPI.Services.IInvoiceService, PhongTroAPI.Services.InvoiceService>();
@@ -96,6 +128,42 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = builder.Configuration["JwtSettings:Audience"],
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var authHeader = context.HttpContext.Request.Headers.Authorization.ToString();
+                const string bearerPrefix = "Bearer ";
+                var rawToken = authHeader.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
+                    ? authHeader[bearerPrefix.Length..].Trim()
+                    : string.Empty;
+
+                if (string.IsNullOrEmpty(rawToken))
+                {
+                    context.Fail("Thiếu token xác thực.");
+                    return;
+                }
+
+                var sessionRepo = context.HttpContext.RequestServices
+                    .GetRequiredService<PhongTroAPI.Repositories.Redis.SessionRepository>();
+                var sessionUserId = await sessionRepo.GetSessionAsync(rawToken);
+                if (string.IsNullOrEmpty(sessionUserId))
+                {
+                    context.Fail("Phiên đăng nhập đã hết hạn hoặc đã đăng xuất.");
+                }
+            },
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                await context.Response.WriteAsync(
+                    JsonSerializer.Serialize(new
+                    {
+                        message = "Phiên đăng nhập đã hết hạn hoặc đã đăng xuất."
+                    }));
+            }
         };
     });
 

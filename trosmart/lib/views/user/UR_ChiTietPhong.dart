@@ -1166,26 +1166,31 @@ class _RoomDetailViewState extends State<RoomDetailView> {
                   ),
                   const SizedBox(height: 3),
 
-                  RichText(
-                    text: TextSpan(
-                      children: [
-                        TextSpan(
-                          text: room.giaThueText,
-                          style: const TextStyle(
-                            color: primary,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: RichText(
+                      maxLines: 1,
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: room.giaThueText,
+                            style: const TextStyle(
+                              color: primary,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                        const TextSpan(
-                          text: '/tháng',
-                          style: TextStyle(
-                            color: Color(0xFF6B7280),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                          const TextSpan(
+                            text: '/tháng',
+                            style: TextStyle(
+                              color: Color(0xFF6B7280),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],

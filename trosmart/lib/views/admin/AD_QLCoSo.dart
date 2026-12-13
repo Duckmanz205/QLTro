@@ -55,7 +55,8 @@ class _CoSoManagementViewState extends State<CoSoManagementView> {
 
       final matchKeyword = keyword.isEmpty ||
           item.tenCoSo.toLowerCase().contains(keyword) ||
-          item.diaChi.toLowerCase().contains(keyword);
+          item.diaChi.toLowerCase().contains(keyword) ||
+          (item.moTa ?? '').toLowerCase().contains(keyword);
 
       final matchArea =
           _areaFilter == 'Tất cả khu vực' || item.diaChi == _areaFilter;

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PhongTroAPI.DTOs;
 using PhongTroAPI.Services;
@@ -304,13 +304,13 @@ namespace PhongTroAPI.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> UploadContractFile(IFormFile file)
         {
-            if (file == null || file.Length == 0) return BadRequest("File không hợp lệ");
+            var validation = await PhongTroAPI.Services.ImageUploadValidator.ValidateAsync(file);
+            if (!validation.IsValid) return BadRequest(new { message = validation.ErrorMessage });
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "contracts");
             Directory.CreateDirectory(folder);
 
-            var extension = Path.GetExtension(file.FileName);
-            var fileName = $"contract_{DateTime.Now.Ticks}_{Guid.NewGuid():N}{extension}";
+            var fileName = $"contract_{DateTime.Now.Ticks}_{Guid.NewGuid():N}{validation.Extension}";
             var filePath = Path.Combine(folder, fileName);
 
             using (var stream = new FileStream(filePath, FileMode.Create))

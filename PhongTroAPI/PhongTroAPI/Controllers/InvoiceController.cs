@@ -127,7 +127,10 @@ public class InvoiceController : ControllerBase
             if (!string.IsNullOrEmpty(maQuanLyClaim) && int.TryParse(maQuanLyClaim, out int maQuanLy))
             {
                 var belongsToAdmin = await _invoiceService.VerifyRoomOwnershipAsync(createDto.MaPhong, maQuanLy);
-                if (!belongsToAdmin) return Forbid("Phòng không thuộc quyền quản lý của bạn.");
+                if (!belongsToAdmin)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = "Phòng không thuộc quyền quản lý của bạn." });
+                }
             }
 
             if (createDto.SoDienMoi < createDto.SoDienCu || createDto.SoNuocMoi < createDto.SoNuocCu)
@@ -231,7 +234,8 @@ public class InvoiceController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> UploadPaymentProof(int id, IFormFile file)
     {
-        if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+        var validation = await PhongTroAPI.Services.ImageUploadValidator.ValidateAsync(file);
+        if (!validation.IsValid) return BadRequest(new { message = validation.ErrorMessage });
 
         var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "payment_proofs");
         Directory.CreateDirectory(folder);

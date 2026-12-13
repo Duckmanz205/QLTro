@@ -6,7 +6,9 @@ namespace PhongTroAPI.DTOs
     public class RegisterRequest
     {
         [Required(ErrorMessage = "Tên đăng nhập là bắt buộc")]
+        [MinLength(3, ErrorMessage = "Tên đăng nhập phải có ít nhất 3 ký tự")]
         [MaxLength(50, ErrorMessage = "Tên đăng nhập không được quá 50 ký tự")]
+        [RegularExpression(@"^[a-zA-Z0-9_]+$", ErrorMessage = "Tên đăng nhập chỉ được chứa chữ cái không dấu, số và dấu gạch dưới (_)")]
         public string TenDangNhap { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Mật khẩu là bắt buộc")]
@@ -16,7 +18,8 @@ namespace PhongTroAPI.DTOs
         [Required(ErrorMessage = "Họ tên là bắt buộc")]
         public string HoTen { get; set; } = string.Empty;
 
-        public string? SDT { get; set; }
+        [Required(ErrorMessage = "Số điện thoại là bắt buộc")]
+        public string SDT { get; set; } = string.Empty;
 
         public string VaiTro { get; set; } = "KhachThue";
     }

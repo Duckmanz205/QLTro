@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 
 import '../../logic/admin/co_so_service.dart';
 import '../../models/admin/tien_ich_model.dart';
+import '../../shared/upload_helper.dart';
+import '../../widgets/common/amenity_filter_chips.dart';
 
 class AddCoSoView extends StatefulWidget {
   final int maQuanLy;
@@ -88,9 +90,16 @@ class _AddCoSoViewState extends State<AddCoSoView> {
       if (files.isEmpty) return;
 
       final newItems = <_PickedFacilityImage>[];
+      String? rejectedMessage;
 
       for (final file in files) {
         final bytes = await file.readAsBytes();
+        final fileName = file.name.isNotEmpty ? file.name : 'upload.jpg';
+        final error = validateImageFile(fileName, bytes);
+        if (error != null) {
+          rejectedMessage = error;
+          continue;
+        }
         newItems.add(
           _PickedFacilityImage(
             name: file.name,
@@ -99,6 +108,17 @@ class _AddCoSoViewState extends State<AddCoSoView> {
           ),
         );
       }
+
+      if (rejectedMessage != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(rejectedMessage),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+
+      if (newItems.isEmpty) return;
 
       setState(() {
         _pickedImages.addAll(newItems);
@@ -330,24 +350,14 @@ class _AddCoSoViewState extends State<AddCoSoView> {
               controller: _tenCoSoController,
               label: 'Tên cơ sở *',
               hint: 'VD: Cơ sở Quận 7 - Luxury',
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Vui lòng nhập tên cơ sở';
-                }
-                return null;
-              },
+              validator: CoSoService.validateTenCoSo,
             ),
             const SizedBox(height: 10),
             _inputField(
               controller: _diaChiController,
               label: 'Địa chỉ cơ sở *',
               hint: '123 Nguyễn Văn Linh, P. Tân Phong',
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Vui lòng nhập địa chỉ';
-                }
-                return null;
-              },
+              validator: CoSoService.validateDiaChi,
             ),
             const SizedBox(height: 12),
             _sectionTitle('VỊ TRÍ MAP'),
@@ -395,53 +405,18 @@ class _AddCoSoViewState extends State<AddCoSoView> {
       );
     }
 
-    if (_tienIchList.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF9F7FB),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Text('Chưa có dữ liệu tiện ích'),
-      );
-    }
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: _tienIchList.map((item) {
-          final selected = _selectedTienIchIds.contains(item.maTienIch);
-
-          return FilterChip(
-            selected: selected,
-            label: Text(item.tenTienIch),
-            onSelected: (value) {
-              setState(() {
-                if (value) {
-                  _selectedTienIchIds.add(item.maTienIch);
-                } else {
-                  _selectedTienIchIds.remove(item.maTienIch);
-                }
-              });
-            },
-            selectedColor: const Color(0xFFEBDCF6),
-            checkmarkColor: const Color(0xFF7430A3),
-            labelStyle: TextStyle(
-              color:
-                  selected ? const Color(0xFF7430A3) : const Color(0xFF191622),
-              fontWeight: FontWeight.w700,
-            ),
-            side: BorderSide(
-              color: selected
-                  ? const Color(0xFF7430A3)
-                  : Colors.black.withOpacity(0.12),
-            ),
-          );
-        }).toList(),
-      ),
+    return AmenityFilterChips(
+      items: _tienIchList,
+      selectedIds: _selectedTienIchIds,
+      onSelected: (maTienIch, value) {
+        setState(() {
+          if (value) {
+            _selectedTienIchIds.add(maTienIch);
+          } else {
+            _selectedTienIchIds.remove(maTienIch);
+          }
+        });
+      },
     );
   }
 

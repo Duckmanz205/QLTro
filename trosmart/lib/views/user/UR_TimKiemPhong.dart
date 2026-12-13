@@ -1214,29 +1214,35 @@ class _EnhancedRoomSearchCard extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: room.giaThueText,
-                  style: const TextStyle(
-                    color: Color(0xFF151521),
-                    fontSize: 19,
-                    fontWeight: FontWeight.w900,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RichText(
+              maxLines: 1,
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: room.giaThueText,
+                    style: const TextStyle(
+                      color: Color(0xFF151521),
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: ' /tháng',
-                  style: TextStyle(
-                    color: Colors.black.withValues(alpha: 0.45),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                  TextSpan(
+                    text: ' /tháng',
+                    style: TextStyle(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
+        const SizedBox(width: 8),
         SizedBox(
           height: 36,
           child: OutlinedButton(

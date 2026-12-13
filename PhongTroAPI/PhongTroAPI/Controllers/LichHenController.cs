@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using PhongTroAPI.DTOs;
@@ -18,17 +19,55 @@ namespace PhongTroAPI.Controllers
             _lichHenService = lichHenService;
         }
 
-        //  1. POST: /api/LichHen/dat-lich -> Khớp 100% với Service ngầm bên Flutter gọi sang
+        //  1. POST: /api/LichHen/dat-lich -> Dành riêng cho Khách thuê đặt lịch xem phòng Trống
         [HttpPost("dat-lich")]
         public async Task<IActionResult> DatLich([FromBody] CreateLichHenDto dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
-            var isSuccess = await _lichHenService.CreateLichHenAsync(dto);
-            if (isSuccess) 
-                return Ok(new { success = true, message = "Đặt lịch xem phòng thành công!" });
-                
-            return BadRequest(new { success = false, message = "Đã xảy ra lỗi khi lưu lịch hẹn." });
+            if (!User.IsInRole("KhachThue"))
+            {
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    new { success = false, message = "Chỉ tài khoản Khách thuê mới có quyền đặt lịch xem phòng." });
+            }
+
+            var maKhachClaim = User.FindFirst("MaKhach")?.Value;
+            if (int.TryParse(maKhachClaim, out int maKhachToken) && maKhachToken > 0)
+            {
+                dto.MaKhach = maKhachToken;
+            }
+
+            var result = await _lichHenService.CreateLichHenWithValidationAsync(dto, requireAvailableRoom: true);
+            if (result.Success)
+                return Ok(new { success = true, message = result.Message });
+
+            return StatusCode(result.StatusCode, new { success = false, message = result.Message });
+        }
+
+        //  1b. POST: /api/LichHen/admin-create -> Dành cho Chủ trọ tạo lịch công việc tại AD_AddLich
+        [HttpPost("admin-create")]
+        public async Task<IActionResult> AdminCreateLichHen([FromBody] CreateLichHenDto dto)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            bool isManager = User.IsInRole("Admin") || User.IsInRole("NguoiQuanLy");
+            var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
+            if (!isManager || !int.TryParse(maQuanLyClaim, out int maQuanLy) || maQuanLy <= 0)
+            {
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    new { success = false, message = "Chỉ tài khoản Chủ trọ mới có quyền tạo lịch công việc." });
+            }
+
+            var result = await _lichHenService.CreateLichHenWithValidationAsync(
+                dto,
+                requireAvailableRoom: false,
+                requiredManagerId: maQuanLy);
+            if (result.Success)
+                return Ok(new { success = true, message = "Tạo lịch hẹn thành công!" });
+
+            return StatusCode(result.StatusCode, new { success = false, message = result.Message });
         }
 
         //  2. GET: /api/LichHen/lich-su/{maKhach} -> API mới tinh cho 2 trang UI của Thái load lịch sử

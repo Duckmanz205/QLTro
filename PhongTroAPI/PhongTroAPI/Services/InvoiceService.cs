@@ -214,20 +214,19 @@ public class InvoiceService : IInvoiceService
         
         var coSo = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
 
-        int? maKhach = createDto.MaKhach;
-        if (!maKhach.HasValue)
-        {
-            var hopDongs = await _hopDongRepo.GetAllAsync();
-            var hopDong = hopDongs.FirstOrDefault(hd => hd.MaPhong == createDto.MaPhong && hd.TrangThai == "Đang hiệu lực");
-            if (hopDong != null)
-            {
-                maKhach = hopDong.MaKhach;
-            }
-        }
+        var hopDongs = await _hopDongRepo.GetAllAsync();
+        var hopDong = hopDongs
+            .OrderByDescending(hd => hd.MaHopDong)
+            .FirstOrDefault(hd => hd.MaPhong == createDto.MaPhong && hd.TrangThai == "Đang hiệu lực");
+
+        int? maKhach = createDto.MaKhach ?? hopDong?.MaKhach;
+        decimal tienPhong = (hopDong?.GiaThue is decimal agreedPrice && agreedPrice > 0)
+            ? agreedPrice
+            : phong.GiaThue;
 
         decimal tienDien = (decimal)(createDto.SoDienMoi - createDto.SoDienCu) * createDto.DonGiaDien;
         decimal tienNuoc = (decimal)(createDto.SoNuocMoi - createDto.SoNuocCu) * createDto.DonGiaNuoc;
-        decimal tongTien = phong.GiaThue + tienDien + tienNuoc + createDto.TienDichVu + createDto.PhuPhi;
+        decimal tongTien = tienPhong + tienDien + tienNuoc + createDto.TienDichVu + createDto.PhuPhi;
 
         int newId = await _counterRepo.GetNextSequenceValueAsync("hoadon_id");
 
@@ -244,7 +243,7 @@ public class InvoiceService : IInvoiceService
             ChiSoNuocCu = (int)createDto.SoNuocCu,
             ChiSoNuocMoi = (int)createDto.SoNuocMoi,
             DonGiaNuoc = createDto.DonGiaNuoc,
-            TienPhong = phong.GiaThue,
+            TienPhong = tienPhong,
             TienDichVu = createDto.TienDichVu,
             MoTaDichVu = createDto.MoTaDichVu,
             PhuPhi = createDto.PhuPhi,

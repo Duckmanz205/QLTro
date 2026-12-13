@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PhongTroAPI.DTOs;
 using PhongTroAPI.Entities;
@@ -60,6 +60,7 @@ namespace PhongTroAPI.Controllers
         {
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
             var phongs = tatCaPhong.AsQueryable();
 
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
@@ -97,7 +98,7 @@ namespace PhongTroAPI.Controllers
                     TenCoSo = cs?.TenCoSo ?? "",
                     HinhAnhPhong = (p != null && p.HinhAnhPhongs != null) ? p.HinhAnhPhongs.FirstOrDefault()?.Url : null,
                     HinhAnhCoSo = (cs != null && cs.HinhAnhCoSos != null) ? cs.HinhAnhCoSos.FirstOrDefault()?.Url : null,
-                    TienIches = p.TienIches
+                    TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap)
                 });
             }
 
@@ -123,6 +124,7 @@ namespace PhongTroAPI.Controllers
             }
 
             var tenQuanLy = cs?.MaQuanLy != null ? await GetTenQuanLyAsync(cs.MaQuanLy.Value) : "Admin";
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var data = new
             {
@@ -140,7 +142,7 @@ namespace PhongTroAPI.Controllers
                 TenNguoiQuanLy = tenQuanLy,
                 HinhAnhPhong = (p != null && p.HinhAnhPhongs != null) ? p.HinhAnhPhongs.FirstOrDefault()?.Url : null,
                 HinhAnhCoSo = (cs != null && cs.HinhAnhCoSos != null) ? cs.HinhAnhCoSos.FirstOrDefault()?.Url : null,
-                TienIches = p.TienIches
+                TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap)
             };
 
             return Ok(data);
@@ -159,6 +161,7 @@ namespace PhongTroAPI.Controllers
             }
 
             var tatCaPhong = await _phongRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
             var query = tatCaPhong.Where(p => p.MaCoSo == maCoSo);
 
             if (!string.IsNullOrWhiteSpace(keyword))
@@ -168,7 +171,7 @@ namespace PhongTroAPI.Controllers
                     p.SoPhong.ToLower().Contains(keyword) ||
                     (p.MoTa != null && p.MoTa.ToLower().Contains(keyword)) ||
                     p.TrangThai.ToLower().Contains(keyword) ||
-                    p.TienIches.Any(t => t.TenTienIch != null && t.TenTienIch.ToLower().Contains(keyword)));
+                    TienIchResolver.ResolveNames(p.TienIches, tienIchMap).Any(name => name.ToLower().Contains(keyword)));
             }
 
             if (!string.IsNullOrWhiteSpace(status) && status != "Tất cả")
@@ -198,7 +201,7 @@ namespace PhongTroAPI.Controllers
                     TenCoSo = cs?.TenCoSo ?? "",
                     DiaChiCoSo = cs?.DiaChi ?? "",
                     HinhAnhPhong = (p != null && p.HinhAnhPhongs != null) ? p.HinhAnhPhongs.FirstOrDefault()?.Url : null,
-                    TienIches = p.TienIches
+                    TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap)
                 });
             }
 
@@ -211,6 +214,7 @@ namespace PhongTroAPI.Controllers
         {
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
             
             var phongs = tatCaPhong.Where(p => p.TrangThai == "Trống");
 
@@ -249,7 +253,7 @@ namespace PhongTroAPI.Controllers
                     TenCoSo = cs?.TenCoSo ?? "",
                     HinhAnhPhong = (p != null && p.HinhAnhPhongs != null) ? p.HinhAnhPhongs.FirstOrDefault()?.Url : null,
                     HinhAnhCoSo = (cs != null && cs.HinhAnhCoSos != null) ? cs.HinhAnhCoSos.FirstOrDefault()?.Url : null,
-                    TienIches = p.TienIches
+                    TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap)
                 });
             }
 
@@ -275,6 +279,7 @@ namespace PhongTroAPI.Controllers
             }
 
             var tenQuanLy = cs?.MaQuanLy != null ? await GetTenQuanLyAsync(cs.MaQuanLy.Value) : "Admin";
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
 
             var data = new
             {
@@ -293,7 +298,7 @@ namespace PhongTroAPI.Controllers
                 TenCoSo = cs?.TenCoSo ?? "",
                 DiaChiCoSo = cs?.DiaChi ?? "",
                 HinhAnhPhongs = p.HinhAnhPhongs.Select(h => h.Url).ToList(),
-                TienIches = p.TienIches
+                TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap)
             };
 
             return Ok(data);
@@ -314,7 +319,10 @@ namespace PhongTroAPI.Controllers
 
             var coSo = await _coSoRepo.GetByIdAsync(model.MaCoSo);
             if (coSo == null) return BadRequest("Mã cơ sở không tồn tại");
-            if (coSo.MaQuanLy != maQuanLy) return Forbid("Cơ sở không thuộc quyền quản lý của bạn.");
+            if (coSo.MaQuanLy != maQuanLy)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Cơ sở không thuộc quyền quản lý của bạn." });
+            }
 
             var soPhongTrim = model.SoPhong.Trim();
             var tatCaPhong = await _phongRepo.GetAllAsync();
@@ -392,7 +400,10 @@ namespace PhongTroAPI.Controllers
 
             var targetCoSo = await _coSoRepo.GetByIdAsync(model.MaCoSo);
             if (targetCoSo == null) return BadRequest("Cơ sở đích không tồn tại");
-            if (targetCoSo.MaQuanLy != maQuanLy) return Forbid("Cơ sở đích không thuộc quyền quản lý của bạn.");
+            if (targetCoSo.MaQuanLy != maQuanLy)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Cơ sở đích không thuộc quyền quản lý của bạn." });
+            }
 
             if (model.GiaThue <= 0) return BadRequest("Giá thuê không hợp lệ");
 
@@ -461,7 +472,8 @@ namespace PhongTroAPI.Controllers
             var cs = await _coSoRepo.GetByIdAsync(phong.MaCoSo);
             if (cs == null || cs.MaQuanLy != maQuanLy) return Forbid();
 
-            if (file == null || file.Length == 0) return BadRequest("File ảnh không hợp lệ");
+            var validation = await ImageUploadValidator.ValidateAsync(file);
+            if (!validation.IsValid) return BadRequest(new { message = validation.ErrorMessage });
 
             var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "phong");
             Directory.CreateDirectory(folder);
@@ -495,9 +507,7 @@ namespace PhongTroAPI.Controllers
 
             phong.HinhAnhPhongs.Clear();
 
-            var extension = Path.GetExtension(file.FileName);
-            var originalName = Path.GetFileNameWithoutExtension(file.FileName).Replace(" ", "_");
-            var fileNameNew = $"{originalName}_{Guid.NewGuid():N}{extension}";
+            var fileNameNew = $"{Guid.NewGuid():N}{validation.Extension}";
             var filePath = Path.Combine(folder, fileNameNew);
 
             using (var stream = new FileStream(filePath, FileMode.Create))
@@ -585,6 +595,7 @@ phong.HinhAnhPhongs.Add(image);
         {
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
             var phongs = tatCaPhong.AsQueryable();
 
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
@@ -620,7 +631,7 @@ phong.HinhAnhPhongs.Add(image);
                     TenNguoiQuanLy = tenQuanLy,
                     HinhAnhPhong = (p != null && p.HinhAnhPhongs != null) ? p.HinhAnhPhongs.FirstOrDefault()?.Url : null,
                     HinhAnhCoSo = (cs != null && cs.HinhAnhCoSos != null) ? cs.HinhAnhCoSos.FirstOrDefault()?.Url : null,
-                    TienIches = p.TienIches
+                    TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap)
                 });
             }
 
@@ -671,6 +682,7 @@ phong.HinhAnhPhongs.Add(image);
         {
             var tatCaPhong = await _phongRepo.GetAllAsync();
             var tatCaCoSo = await _coSoRepo.GetAllAsync();
+            var tienIchMap = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
             
             var phongs = tatCaPhong.Where(p => p.TrangThai == "Trống").OrderBy(p => p.MaPhong);
 
@@ -697,7 +709,7 @@ phong.HinhAnhPhongs.Add(image);
                     TenNguoiQuanLy = tenQuanLy,
                     HinhAnhPhong = (p != null && p.HinhAnhPhongs != null) ? p.HinhAnhPhongs.FirstOrDefault()?.Url : null,
                     HinhAnhCoSo = (cs != null && cs.HinhAnhCoSos != null) ? cs.HinhAnhCoSos.FirstOrDefault()?.Url : null,
-                    TienIches = p.TienIches,
+                    TienIches = TienIchResolver.ResolveNames(p.TienIches, tienIchMap),
                     Latitude = cs?.Latitude,
                     Longitude = cs?.Longitude
                 });

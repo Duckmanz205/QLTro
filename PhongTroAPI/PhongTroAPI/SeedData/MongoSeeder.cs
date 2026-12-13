@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using MongoDB.Driver;
 using PhongTroAPI.Entities;
+using PhongTroAPI.Entities.Embedded;
 using PhongTroAPI.Repositories.Mongo;
+using PhongTroAPI.Services;
 using System;
 using System.Reflection;
 
@@ -64,6 +66,7 @@ namespace PhongTroAPI.SeedData
             await SeedCollection<KhachThue>(_khachThueRepo, "KhachThue.json", dataPath, options, "khachthue_id");
             await SeedCollection<CoSo>(_coSoRepo, "CoSo.json", dataPath, options, "coso_id");
             await SeedCollection<Phong>(_phongRepo, "Phong.json", dataPath, options, "phong_id");
+            await HydrateMissingTienIchNamesAsync();
             await SeedCollection<HopDongThue>(_hopDongRepo, "HopDongThue.json", dataPath, options, "hopdong_id");
             await SeedCollection<HoaDon>(_hoaDonRepo, "HoaDon.json", dataPath, options, "hoadon_id");
             await SeedCollection<ChiSoDienNuoc>(_chiSoRepo, "ChiSoDienNuoc.json", dataPath, options, "chiso_id");
@@ -106,6 +109,54 @@ namespace PhongTroAPI.SeedData
             {
                 await _counterRepo.InitializeSequenceValueAsync(counterName, maxId);
             }
+        }
+
+        /// <summary>
+        /// Bổ sung tên tiện ích cho các bản ghi CoSo và Phong còn thiếu TenTienIch từ seed data cũ.
+        /// </summary>
+        private async Task HydrateMissingTienIchNamesAsync()
+        {
+            var lookup = await TienIchResolver.BuildNameLookupAsync(_tienIchRepo);
+            if (lookup.Count == 0) return;
+
+            var coSos = await _coSoRepo.GetAllAsync();
+            foreach (var cs in coSos)
+            {
+                if (HydrateTienIchList(cs.TienIches, lookup))
+                {
+                    await _coSoRepo.UpdateAsync(cs.MaCoSo, cs);
+                }
+            }
+
+            var phongs = await _phongRepo.GetAllAsync();
+            foreach (var phong in phongs)
+            {
+                if (HydrateTienIchList(phong.TienIches, lookup))
+                {
+                    await _phongRepo.UpdateAsync(phong.MaPhong, phong);
+                }
+            }
+        }
+
+        private static bool HydrateTienIchList(
+            List<TienIchItem>? items,
+            IReadOnlyDictionary<int, string> lookup)
+        {
+            if (items == null || items.Count == 0) return false;
+
+            bool changed = false;
+            foreach (var item in items)
+            {
+                if (string.IsNullOrWhiteSpace(item.TenTienIch) &&
+                    lookup.TryGetValue(item.MaTienIch, out var name) &&
+                    !string.IsNullOrWhiteSpace(name))
+                {
+                    item.TenTienIch = name;
+                    changed = true;
+                }
+            }
+
+            return changed;
         }
     }
 

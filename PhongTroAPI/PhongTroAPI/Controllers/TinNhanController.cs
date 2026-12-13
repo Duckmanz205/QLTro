@@ -44,13 +44,19 @@ namespace PhongTroAPI.Controllers
             var maQuanLyClaim = User.FindFirst("MaQuanLy")?.Value;
             if (int.TryParse(maQuanLyClaim, out int maQuanLy))
             {
-                if (maAdmin != maQuanLy) return Forbid("Bạn không có quyền xem tin nhắn này.");
+                if (maAdmin != maQuanLy)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bạn không có quyền xem tin nhắn này." });
+                }
             }
 
             var maKhachClaim = User.FindFirst("MaKhach")?.Value;
             if (int.TryParse(maKhachClaim, out int maKhachToken))
             {
-                if (maKhach != maKhachToken) return Forbid("Bạn không có quyền xem tin nhắn này.");
+                if (maKhach != maKhachToken)
+                {
+                    return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bạn không có quyền xem tin nhắn này." });
+                }
             }
 
             var tatCaTinNhan = await _tinNhanRepo.GetAllAsync();
